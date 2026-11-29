@@ -54,7 +54,7 @@ export function useResponsive(): ResponsiveInfo {
     serviceColumns = 2;
   }
 
-  // Payment Methods (Coins, Bills, E-Wallet)
+  // Payment Methods (Coins, E-Wallet)
   let paymentColumns = 1;
   if (isLandscape || (isTablet && width >= 640)) {
     paymentColumns = 3;

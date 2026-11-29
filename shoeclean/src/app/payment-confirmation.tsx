@@ -19,6 +19,7 @@ import {
   Spacing,
   BorderRadius,
   Shadows,
+  describeServices,
 } from '../constants';
 import { useOrder } from '../store/orderStore';
 import { PrimaryButton, Card } from '../components/common';
@@ -79,7 +80,21 @@ export default function PaymentConfirmationScreen() {
 
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>Cleaning Program</Text>
-              <Text style={styles.receiptValue}>{state.selectedService?.name}</Text>
+              <Text style={styles.receiptValue}>{describeServices(state.selectedServices)}</Text>
+            </View>
+
+            {state.selectedAddons.length > 0 && (
+              <View style={styles.receiptRow}>
+                <Text style={styles.receiptLabel}>Add-On</Text>
+                <Text style={styles.receiptValue}>
+                  {state.selectedAddons.map((a) => a.name).join(', ')}
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.receiptRow}>
+              <Text style={styles.receiptLabel}>Order Total</Text>
+              <Text style={styles.receiptValue}>{'₱'}{state.totalPrice.toFixed(2)}</Text>
             </View>
 
             <View style={styles.receiptRow}>
@@ -87,11 +102,7 @@ export default function PaymentConfirmationScreen() {
               <Text style={styles.receiptValue}>
                 {state.paymentMethod === 'ewallet'
                   ? 'E-WALLET (XENDIT QR PH)'
-                  : state.paymentMethod === 'bills'
-                  ? 'BILL ACCEPTOR'
-                  : state.paymentMethod === 'coins'
-                  ? 'COIN SLOT'
-                  : 'CASH'}
+                  : 'COIN SLOT'}
               </Text>
             </View>
 

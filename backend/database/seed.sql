@@ -24,11 +24,11 @@ INSERT INTO kiosks (
   status, is_active, is_public, operating_hours, services_offered,
   door_locked, water_level_pct, soap_level_pct, current_activity, last_heartbeat
 ) VALUES
-('KIOSK-01-MAIN', 'KixCleen Vendo #1 — SM North EDSA', 'North Avenue cor. EDSA, Brgy. Bagong Pag-asa', 'Quezon City', 'Main Building Ground Floor Lobby, Near Entrance B', 14.6565000, 121.0305000, 'online', TRUE, TRUE, '10:00 AM - 10:00 PM Daily', 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer', FALSE, 88, 92, 'Idle - Awaiting User', NOW()),
-('KIOSK-02-BGC', 'KixCleen Vendo #2 — Bonifacio High Street', '5th Avenue cor. 28th Street, Bonifacio Global City', 'Taguig City', 'B3 Active Zone Walkway, Ground Level', 14.5505000, 121.0514000, 'online', TRUE, TRUE, '24/7 Open Access', 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer', FALSE, 94, 89, 'Idle - Ready for customer', NOW()),
-('KIOSK-03-MAKATI', 'KixCleen Vendo #3 — Glorietta 4 Hub', 'Ayala Center, Courtyard Drive', 'Makati City', 'Second Floor Fitness & Lifestyle Wing', 14.5509000, 121.0244000, 'busy', TRUE, TRUE, '9:00 AM - 9:00 PM Daily', 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer', TRUE, 76, 81, 'In Progress - Disinfection + UV Cycle', NOW()),
-('KIOSK-04-MANILA', 'KixCleen Vendo #4 — España University Belt', 'España Blvd cor. P. Noval St., Sampaloc', 'Manila', 'Student Commons Arcade, Ground Floor', 14.6091000, 120.9894000, 'online', TRUE, TRUE, '7:00 AM - 11:00 PM Daily', 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer', FALSE, 91, 95, 'Idle - Ready for customer', NOW()),
-('KIOSK-05-PASIG', 'KixCleen Vendo #5 — Ortigas Technopoint', 'Julia Vargas Ave, Ortigas Center', 'Pasig City', 'Tower 1 Basement Parking Elevator Lobby', NULL, NULL, 'maintenance', TRUE, TRUE, '8:00 AM - 8:00 PM Mon-Sat', 'Sanitation, Disinfection, Deodorize, Dryer', FALSE, 45, 60, 'Scheduled Sensor Calibration', NOW())
+('KIOSK-01-MAIN', 'KixCleen Vendo #1 — SM North EDSA', 'North Avenue cor. EDSA, Brgy. Bagong Pag-asa', 'Quezon City', 'Main Building Ground Floor Lobby, Near Entrance B', 14.6565000, 121.0305000, 'online', TRUE, TRUE, '10:00 AM - 10:00 PM Daily', 'Disinfectant, Deodorizer, Warm-Air Dryer', FALSE, 88, 92, 'Idle - Awaiting User', NOW()),
+('KIOSK-02-BGC', 'KixCleen Vendo #2 — Bonifacio High Street', '5th Avenue cor. 28th Street, Bonifacio Global City', 'Taguig City', 'B3 Active Zone Walkway, Ground Level', 14.5505000, 121.0514000, 'online', TRUE, TRUE, '24/7 Open Access', 'Disinfectant, Deodorizer, Warm-Air Dryer', FALSE, 94, 89, 'Idle - Ready for customer', NOW()),
+('KIOSK-03-MAKATI', 'KixCleen Vendo #3 — Glorietta 4 Hub', 'Ayala Center, Courtyard Drive', 'Makati City', 'Second Floor Fitness & Lifestyle Wing', 14.5509000, 121.0244000, 'busy', TRUE, TRUE, '9:00 AM - 9:00 PM Daily', 'Disinfectant, Deodorizer, Warm-Air Dryer', TRUE, 76, 81, 'In Progress - Disinfectant Mist Cycle', NOW()),
+('KIOSK-04-MANILA', 'KixCleen Vendo #4 — España University Belt', 'España Blvd cor. P. Noval St., Sampaloc', 'Manila', 'Student Commons Arcade, Ground Floor', 14.6091000, 120.9894000, 'online', TRUE, TRUE, '7:00 AM - 11:00 PM Daily', 'Disinfectant, Deodorizer, Warm-Air Dryer', FALSE, 91, 95, 'Idle - Ready for customer', NOW()),
+('KIOSK-05-PASIG', 'KixCleen Vendo #5 — Ortigas Technopoint', 'Julia Vargas Ave, Ortigas Center', 'Pasig City', 'Tower 1 Basement Parking Elevator Lobby', NULL, NULL, 'maintenance', TRUE, TRUE, '8:00 AM - 8:00 PM Mon-Sat', 'Disinfectant, Deodorizer, Warm-Air Dryer', FALSE, 45, 60, 'Scheduled Sensor Calibration', NOW())
 ON DUPLICATE KEY UPDATE
   name=VALUES(name),
   address=VALUES(address),
@@ -46,7 +46,7 @@ INSERT INTO machine_status (
 ) VALUES
 ('KIOSK-01-MAIN', 'online', FALSE, 88, 92, NULL, 'Idle - Awaiting User', NOW()),
 ('KIOSK-02-BGC', 'online', FALSE, 94, 89, NULL, 'Idle - Ready for customer', NOW()),
-('KIOSK-03-MAKATI', 'busy', TRUE, 76, 81, 'KIX-20261112-1004', 'In Progress - Disinfection + UV Cycle', NOW()),
+('KIOSK-03-MAKATI', 'busy', TRUE, 76, 81, 'KIX-20261112-1004', 'In Progress - Disinfectant Mist Cycle', NOW()),
 ('KIOSK-04-MANILA', 'online', FALSE, 91, 95, NULL, 'Idle - Ready for customer', NOW()),
 ('KIOSK-05-PASIG', 'maintenance', FALSE, 45, 60, NULL, 'Scheduled Sensor Calibration', NOW())
 ON DUPLICATE KEY UPDATE
@@ -76,10 +76,10 @@ INSERT INTO transactions (
   base_price, addons_price, total_amount, payment_method, payment_status,
   payment_ref, cleaning_status, started_at, completed_at, created_at
 ) VALUES
-('TX-1001', 'KIX-20261109-1001', 'KIOSK-01-MAIN', 'Other Shoes', 'disinfection', 'Disinfection', '[{"id":"uv-bacterial","name":"UV Light Bacterial Removal","price":25},{"id":"dryer","name":"Dryer","price":20}]', 50.00, 45.00, 95.00, 'gcash', 'paid', 'xnd_inv_89324', 'completed', DATE_SUB(NOW(), INTERVAL 45 MINUTE), DATE_SUB(NOW(), INTERVAL 30 MINUTE), DATE_SUB(NOW(), INTERVAL 48 MINUTE)),
-('TX-1002', 'KIX-20261109-1002', 'KIOSK-01-MAIN', 'Other Shoes', 'sanitation', 'Sanitation', '[{"id":"dryer","name":"Dryer","price":20}]', 30.00, 20.00, 50.00, 'cash', 'paid', 'cash_bill_0918', 'completed', DATE_SUB(NOW(), INTERVAL 25 MINUTE), DATE_SUB(NOW(), INTERVAL 15 MINUTE), DATE_SUB(NOW(), INTERVAL 28 MINUTE)),
-('TX-1003', 'KIX-20261109-1003', 'KIOSK-02-BGC', 'Leather Shoes', 'deodorize', 'Deodorize', '[{"id":"uv-bacterial","name":"UV Light Bacterial Removal","price":25}]', 40.00, 25.00, 65.00, 'maya', 'paid', 'xnd_inv_99411', 'completed', DATE_SUB(NOW(), INTERVAL 10 MINUTE), DATE_SUB(NOW(), INTERVAL 2 MINUTE), DATE_SUB(NOW(), INTERVAL 12 MINUTE)),
-('TX-1004', 'KIX-20261112-1004', 'KIOSK-03-MAKATI', 'Other Shoes', 'disinfection', 'Disinfection', '[{"id":"uv-bacterial","name":"UV Light Bacterial Removal","price":25}]', 50.00, 25.00, 75.00, 'gcash', 'paid', 'xnd_inv_77210', 'in_progress', DATE_SUB(NOW(), INTERVAL 5 MINUTE), NULL, DATE_SUB(NOW(), INTERVAL 6 MINUTE))
+('TX-1001', 'KIX-20261109-1001', 'KIOSK-01-MAIN', 'Mesh Shoes', 'disinfectant+deodorizer', 'Disinfectant + Deodorizer', '[{"id":"dryer","name":"Dryer","price":20}]', 40.00, 20.00, 60.00, 'gcash', 'paid', 'xnd_inv_89324', 'completed', DATE_SUB(NOW(), INTERVAL 45 MINUTE), DATE_SUB(NOW(), INTERVAL 30 MINUTE), DATE_SUB(NOW(), INTERVAL 48 MINUTE)),
+('TX-1002', 'KIX-20261109-1002', 'KIOSK-01-MAIN', 'Canvas Shoes', 'disinfectant', 'Disinfectant', '[{"id":"dryer","name":"Dryer","price":20}]', 20.00, 20.00, 40.00, 'cash', 'paid', 'cash_coin_0918', 'completed', DATE_SUB(NOW(), INTERVAL 25 MINUTE), DATE_SUB(NOW(), INTERVAL 15 MINUTE), DATE_SUB(NOW(), INTERVAL 28 MINUTE)),
+('TX-1003', 'KIX-20261109-1003', 'KIOSK-02-BGC', 'Leather Shoes', 'deodorizer', 'Deodorizer', '[]', 20.00, 0.00, 20.00, 'maya', 'paid', 'xnd_inv_99411', 'completed', DATE_SUB(NOW(), INTERVAL 10 MINUTE), DATE_SUB(NOW(), INTERVAL 2 MINUTE), DATE_SUB(NOW(), INTERVAL 12 MINUTE)),
+('TX-1004', 'KIX-20261112-1004', 'KIOSK-03-MAKATI', 'Synthetic Shoes', 'disinfectant', 'Disinfectant', '[{"id":"dryer","name":"Dryer","price":20}]', 20.00, 20.00, 40.00, 'gcash', 'paid', 'xnd_inv_77210', 'in_progress', DATE_SUB(NOW(), INTERVAL 5 MINUTE), NULL, DATE_SUB(NOW(), INTERVAL 6 MINUTE))
 ON DUPLICATE KEY UPDATE
   kiosk_id=VALUES(kiosk_id),
   shoe_type=VALUES(shoe_type),

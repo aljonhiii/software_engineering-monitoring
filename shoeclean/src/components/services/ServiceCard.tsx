@@ -1,10 +1,11 @@
 /**
- * ServiceCard component for displaying a cleaning service tier.
- * Clean, typography-first card layout without decorative icons or jargon.
+ * ServiceCard component for a cleaning lane (Disinfectant or Deodorizer).
+ * Multi-select: customers can tick one or both cards.
  */
 
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { CleaningService } from '../../types';
 import { Colors, Typography, Spacing, BorderRadius, Shadows } from '../../constants';
 import { formatPrice, formatDuration } from '../../utils';
@@ -24,6 +25,9 @@ export function ServiceCard({ service, isSelected, onSelect }: ServiceCardProps)
       ]}
       onPress={() => onSelect(service)}
       activeOpacity={0.88}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: isSelected }}
+      accessibilityLabel={`${service.name}, ${formatPrice(service.price)}`}
     >
       <View>
         {/* Top Row: Service Name, Duration & Radio */}
@@ -36,7 +40,7 @@ export function ServiceCard({ service, isSelected, onSelect }: ServiceCardProps)
               </Text>
             </View>
             <View style={[styles.radio, isSelected && styles.radioSelected]}>
-              {isSelected && <View style={styles.radioInner} />}
+              {isSelected && <Ionicons name="checkmark" size={15} color="#FFFFFF" />}
             </View>
           </View>
         </View>
@@ -118,9 +122,9 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   radio: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 6,
     borderWidth: 2,
     borderColor: '#CBD5E1',
     alignItems: 'center',
@@ -129,6 +133,7 @@ const styles = StyleSheet.create({
   },
   radioSelected: {
     borderColor: Colors.primary,
+    backgroundColor: Colors.primary,
   },
   radioInner: {
     width: 12,

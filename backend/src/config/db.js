@@ -3,6 +3,11 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import {
+  DEFAULT_SERVICES_OFFERED,
+  normalizeServicesOffered,
+  resolvePartsHealthMap,
+} from './hardwareParts.js';
 
 dotenv.config();
 
@@ -15,44 +20,145 @@ let pool = null;
 let isDbConnected = false;
 let hasRunAutoMigration = false;
 
-// Standardized shoe category helper ('Leather Shoes' | 'Other Shoes')
+// The 4 approved shoe types the Shoe Care Station supports out of the box.
+export const DEFAULT_SHOE_TYPES = [
+  {
+    id: 'leather',
+    name: 'Leather Shoes',
+    description: 'Dress shoes, leather sneakers, school shoes',
+    badge: 'Gentle Mist Care',
+    material_care_note: 'Low-moisture fine mist keeps leather linings fresh without soaking.',
+    image_key: 'leather',
+    image_url: '/shoes/leather.png',
+    is_active: 1,
+    sort_order: 1,
+  },
+  {
+    id: 'canvas',
+    name: 'Canvas Shoes',
+    description: 'Canvas sneakers, casual shoes',
+    badge: 'Breathable Mist Care',
+    material_care_note: 'Breathable canvas takes the mist evenly and dries quickly with warm air.',
+    image_key: 'canvas',
+    image_url: '/shoes/canvas.png',
+    is_active: 1,
+    sort_order: 2,
+  },
+  {
+    id: 'mesh',
+    name: 'Mesh Shoes',
+    description: 'Running shoes, basketball shoes',
+    badge: 'Airflow Mist Care',
+    material_care_note: 'Open mesh lets mist and warm air circulate through the whole shoe.',
+    image_key: 'mesh',
+    image_url: '/shoes/mesh.png',
+    is_active: 1,
+    sort_order: 3,
+  },
+  {
+    id: 'synthetic',
+    name: 'Synthetic Shoes',
+    description: 'PU leather sneakers, sports shoes',
+    badge: 'Surface Safe Mist',
+    material_care_note: 'Synthetic uppers stay dry outside while the mist treats the inside.',
+    image_key: 'synthetic',
+    image_url: '/shoes/synthetic.png',
+    is_active: 1,
+    sort_order: 4,
+  },
+];
+
+const SHOE_TYPE_KEYWORDS = [
+  ['leather', 'Leather Shoes'],
+  ['canvas', 'Canvas Shoes'],
+  ['mesh', 'Mesh Shoes'],
+  ['synthetic', 'Synthetic Shoes'],
+];
+
+// Standardized shoe type helper: keeps the 4 approved types and any custom Web Admin type.
 export function normalizeShoeType(rawType) {
   if (!rawType) return 'Other Shoes';
-  const val = typeof rawType === 'object' ? rawType.name || rawType.id || '' : String(rawType);
-  const lower = val.trim().toLowerCase();
-  if (lower.includes('leather')) {
-    return 'Leather Shoes';
-  }
-  return 'Other Shoes';
+  const val =
+    typeof rawType === 'object' ? String(rawType.name || rawType.id || '') : String(rawType);
+  const clean = val.trim();
+  if (!clean) return 'Other Shoes';
+  const lower = clean.toLowerCase();
+
+  const known = (memoryStore.shoe_types || []).find(
+    (s) => String(s.id).toLowerCase() === lower || String(s.name).toLowerCase() === lower
+  );
+  if (known) return known.name;
+
+  const keyword = SHOE_TYPE_KEYWORDS.find(([key]) => lower.includes(key));
+  if (keyword) return keyword[1];
+
+  return clean;
 }
 
-// Standardized service tier helper ('sanitation' | 'disinfection' | 'deodorize')
-export function normalizeServiceTier(rawTier, rawName) {
-  const combined = `${rawTier || ''} ${rawName || ''}`.trim().toLowerCase();
-  if (combined.includes('disinfect') || combined.includes('deep')) {
-    return 'disinfection';
+export const CLEANING_SERVICE_CATALOG = {
+  disinfectant: { id: 'disinfectant', name: 'Disinfectant', price: 20 },
+  deodorizer: { id: 'deodorizer', name: 'Deodorizer', price: 20 },
+};
+
+/** Which cleaning lanes a tier/name string mentions (legacy sanitation/disinfection count as disinfectant). */
+function detectCleaningIds(...rawValues) {
+  const combined = rawValues
+    .flat()
+    .map((v) => (typeof v === 'object' && v !== null ? `${v.id || ''} ${v.name || ''}` : String(v || '')))
+    .join(' ')
+    .toLowerCase();
+  const ids = [];
+  if (combined.includes('disinfect') || combined.includes('sanit') || combined.includes('deep')) {
+    ids.push('disinfectant');
   }
   if (combined.includes('deodor')) {
-    return 'deodorize';
+    ids.push('deodorizer');
   }
-  return 'sanitation';
+  return ids;
 }
 
-// Standardized service name helper ('Sanitation' | 'Disinfection' | 'Deodorize')
-export function normalizeServiceName(rawName, rawTier) {
-  const tier = normalizeServiceTier(rawTier, rawName);
-  switch (tier) {
-    case 'disinfection':
-      return 'Disinfection';
-    case 'deodorize':
-      return 'Deodorize';
-    case 'sanitation':
-    default:
-      return 'Sanitation';
+/**
+ * Normalize the cleaning services of an order into [{ id, name, price }].
+ * Accepts a services array, a joined tier ("disinfectant+deodorizer") or a joined name.
+ */
+export function normalizeServices(rawServices, rawTier, rawName) {
+  let list = rawServices;
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list || '[]');
+    } catch {
+      list = [];
+    }
   }
+  const fromList = Array.isArray(list) ? detectCleaningIds(list) : [];
+  const ids = fromList.length > 0 ? fromList : detectCleaningIds(rawTier, rawName);
+  const finalIds = ids.length > 0 ? ids : ['disinfectant'];
+  return finalIds.map((id) => {
+    const match = Array.isArray(list)
+      ? list.find((s) => detectCleaningIds(s).includes(id) && Number.isFinite(Number(s?.price)))
+      : null;
+    return {
+      ...CLEANING_SERVICE_CATALOG[id],
+      price: match ? Number(match.price) : CLEANING_SERVICE_CATALOG[id].price,
+    };
+  });
 }
 
-// Standardized add-ons helper ('UV Light Bacterial Removal' & 'Dryer')
+// Standardized service tier helper ('disinfectant' | 'deodorizer' | 'disinfectant+deodorizer')
+export function normalizeServiceTier(rawTier, rawName, rawServices) {
+  return normalizeServices(rawServices, rawTier, rawName)
+    .map((s) => s.id)
+    .join('+');
+}
+
+// Standardized service name helper ('Disinfectant' | 'Deodorizer' | 'Disinfectant + Deodorizer')
+export function normalizeServiceName(rawName, rawTier, rawServices) {
+  return normalizeServices(rawServices, rawTier, rawName)
+    .map((s) => s.name)
+    .join(' + ');
+}
+
+// Standardized add-ons helper: the warm-air Dryer is the only add-on the hardware supports.
 export function normalizeAddons(rawAddons) {
   let list = [];
   if (typeof rawAddons === 'string') {
@@ -65,35 +171,14 @@ export function normalizeAddons(rawAddons) {
     list = rawAddons;
   }
 
-  const normalized = [];
-  for (const addon of list) {
-    const rawName = String(addon.name || addon.id || '').toLowerCase();
-    if (rawName.includes('uv') && rawName.includes('dryer')) {
-      normalized.push({
-        id: 'uv-bacterial',
-        name: 'UV Light Bacterial Removal',
-        price: 25,
-      });
-      normalized.push({
-        id: 'dryer',
-        name: 'Dryer',
-        price: 20,
-      });
-    } else if (rawName.includes('dryer')) {
-      normalized.push({
-        id: 'dryer',
-        name: 'Dryer',
-        price: Number(addon.price || 20),
-      });
-    } else {
-      normalized.push({
-        id: 'uv-bacterial',
-        name: 'UV Light Bacterial Removal',
-        price: Number(addon.price || 25),
-      });
-    }
-  }
-  return normalized;
+  const hasDryer = list.some((addon) =>
+    String(addon?.name || addon?.id || addon || '').toLowerCase().includes('dryer')
+  );
+  if (!hasDryer) return [];
+  const dryer = list.find((addon) =>
+    String(addon?.name || addon?.id || addon || '').toLowerCase().includes('dryer')
+  );
+  return [{ id: 'dryer', name: 'Dryer', price: Number(dryer?.price || 20) }];
 }
 
 // Helper to normalize role names across legacy ('owner') and central platform ('buyer', 'superadmin')
@@ -203,7 +288,7 @@ export const memoryStore = {
       is_active: 1,
       is_public: 1,
       operating_hours: '10:00 AM - 10:00 PM Daily',
-      services_offered: 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+      services_offered: 'Disinfectant, Deodorizer, Warm-Air Dryer',
       door_locked: 0,
       water_level_pct: 88,
       soap_level_pct: 92,
@@ -225,7 +310,7 @@ export const memoryStore = {
       is_active: 1,
       is_public: 1,
       operating_hours: '24/7 Open Access',
-      services_offered: 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+      services_offered: 'Disinfectant, Deodorizer, Warm-Air Dryer',
       door_locked: 0,
       water_level_pct: 94,
       soap_level_pct: 89,
@@ -247,12 +332,12 @@ export const memoryStore = {
       is_active: 1,
       is_public: 1,
       operating_hours: '9:00 AM - 9:00 PM Daily',
-      services_offered: 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+      services_offered: 'Disinfectant, Deodorizer, Warm-Air Dryer',
       door_locked: 1,
       water_level_pct: 76,
       soap_level_pct: 81,
       current_order_id: 'KIX-20261112-1004',
-      current_activity: 'In Progress - Disinfection + UV Cycle',
+      current_activity: 'In Progress - Disinfectant Mist Cycle',
       last_heartbeat: new Date().toISOString(),
       created_at: new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString(),
       updated_at: new Date().toISOString(),
@@ -269,7 +354,7 @@ export const memoryStore = {
       is_active: 1,
       is_public: 1,
       operating_hours: '7:00 AM - 11:00 PM Daily',
-      services_offered: 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+      services_offered: 'Disinfectant, Deodorizer, Warm-Air Dryer',
       door_locked: 0,
       water_level_pct: 91,
       soap_level_pct: 95,
@@ -291,7 +376,7 @@ export const memoryStore = {
       is_active: 1,
       is_public: 1,
       operating_hours: '8:00 AM - 8:00 PM Mon-Sat',
-      services_offered: 'Sanitation, Disinfection, Deodorize, Dryer',
+      services_offered: 'Disinfectant, Deodorizer, Warm-Air Dryer',
       door_locked: 0,
       water_level_pct: 45,
       soap_level_pct: 60,
@@ -368,7 +453,7 @@ export const memoryStore = {
       water_level_pct: 76,
       soap_level_pct: 81,
       current_order_id: 'KIX-20261112-1004',
-      current_activity: 'In Progress - Disinfection + UV Cycle',
+      current_activity: 'In Progress - Disinfectant Mist Cycle',
       error_code: null,
       last_heartbeat: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -403,16 +488,17 @@ export const memoryStore = {
       id: 'TX-1001',
       order_id: 'KIX-20261109-1001',
       kiosk_id: 'KIOSK-01-MAIN',
-      shoe_type: 'Other Shoes',
-      service_tier: 'disinfection',
-      service_name: 'Disinfection',
-      addons: JSON.stringify([
-        { id: 'uv-bacterial', name: 'UV Light Bacterial Removal', price: 25 },
-        { id: 'dryer', name: 'Dryer', price: 20 },
+      shoe_type: 'Mesh Shoes',
+      service_tier: 'disinfectant+deodorizer',
+      service_name: 'Disinfectant + Deodorizer',
+      services: JSON.stringify([
+        { id: 'disinfectant', name: 'Disinfectant', price: 20 },
+        { id: 'deodorizer', name: 'Deodorizer', price: 20 },
       ]),
-      base_price: 50.0,
-      addons_price: 45.0,
-      total_amount: 95.0,
+      addons: JSON.stringify([{ id: 'dryer', name: 'Dryer', price: 20 }]),
+      base_price: 40.0,
+      addons_price: 20.0,
+      total_amount: 60.0,
       payment_method: 'gcash',
       payment_status: 'paid',
       payment_ref: 'xnd_inv_89324',
@@ -425,16 +511,17 @@ export const memoryStore = {
       id: 'TX-1002',
       order_id: 'KIX-20261109-1002',
       kiosk_id: 'KIOSK-01-MAIN',
-      shoe_type: 'Other Shoes',
-      service_tier: 'sanitation',
-      service_name: 'Sanitation',
+      shoe_type: 'Canvas Shoes',
+      service_tier: 'disinfectant',
+      service_name: 'Disinfectant',
+      services: JSON.stringify([{ id: 'disinfectant', name: 'Disinfectant', price: 20 }]),
       addons: JSON.stringify([{ id: 'dryer', name: 'Dryer', price: 20 }]),
-      base_price: 30.0,
+      base_price: 20.0,
       addons_price: 20.0,
-      total_amount: 50.0,
+      total_amount: 40.0,
       payment_method: 'cash',
       payment_status: 'paid',
-      payment_ref: 'cash_bill_0918',
+      payment_ref: 'cash_coin_0918',
       cleaning_status: 'completed',
       started_at: new Date(Date.now() - 25 * 60 * 1000).toISOString(),
       completed_at: new Date(Date.now() - 15 * 60 * 1000).toISOString(),
@@ -445,12 +532,13 @@ export const memoryStore = {
       order_id: 'KIX-20261109-1003',
       kiosk_id: 'KIOSK-02-BGC',
       shoe_type: 'Leather Shoes',
-      service_tier: 'deodorize',
-      service_name: 'Deodorize',
-      addons: JSON.stringify([{ id: 'uv-bacterial', name: 'UV Light Bacterial Removal', price: 25 }]),
-      base_price: 40.0,
-      addons_price: 25.0,
-      total_amount: 65.0,
+      service_tier: 'deodorizer',
+      service_name: 'Deodorizer',
+      services: JSON.stringify([{ id: 'deodorizer', name: 'Deodorizer', price: 20 }]),
+      addons: JSON.stringify([]),
+      base_price: 20.0,
+      addons_price: 0.0,
+      total_amount: 20.0,
       payment_method: 'maya',
       payment_status: 'paid',
       payment_ref: 'xnd_inv_99411',
@@ -463,13 +551,14 @@ export const memoryStore = {
       id: 'TX-1004',
       order_id: 'KIX-20261112-1004',
       kiosk_id: 'KIOSK-03-MAKATI',
-      shoe_type: 'Other Shoes',
-      service_tier: 'disinfection',
-      service_name: 'Disinfection',
-      addons: JSON.stringify([{ id: 'uv-bacterial', name: 'UV Light Bacterial Removal', price: 25 }]),
-      base_price: 50.0,
-      addons_price: 25.0,
-      total_amount: 75.0,
+      shoe_type: 'Synthetic Shoes',
+      service_tier: 'disinfectant',
+      service_name: 'Disinfectant',
+      services: JSON.stringify([{ id: 'disinfectant', name: 'Disinfectant', price: 20 }]),
+      addons: JSON.stringify([{ id: 'dryer', name: 'Dryer', price: 20 }]),
+      base_price: 20.0,
+      addons_price: 20.0,
+      total_amount: 40.0,
       payment_method: 'gcash',
       payment_status: 'paid',
       payment_ref: 'xnd_inv_77210',
@@ -480,7 +569,41 @@ export const memoryStore = {
     },
   ],
   tokens: [],
+  shoe_types: DEFAULT_SHOE_TYPES.map((s) => ({
+    ...s,
+    created_at: new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString(),
+    updated_at: new Date().toISOString(),
+  })),
+  inquiries: [],
 };
+
+/**
+ * Bring a loaded store up to the current hardware model: seed shoe types, give every
+ * kiosk a 13-part health map, and drop legacy UV / brush service descriptions.
+ */
+function upgradeMemoryStoreShape() {
+  if (!Array.isArray(memoryStore.shoe_types) || memoryStore.shoe_types.length === 0) {
+    const nowIso = new Date().toISOString();
+    memoryStore.shoe_types = DEFAULT_SHOE_TYPES.map((s) => ({ ...s, created_at: nowIso, updated_at: nowIso }));
+  }
+  if (!Array.isArray(memoryStore.inquiries)) memoryStore.inquiries = [];
+
+  for (const k of memoryStore.kiosks) {
+    k.services_offered = normalizeServicesOffered(k.services_offered);
+    if (typeof k.current_activity === 'string' && /uv/i.test(k.current_activity)) {
+      k.current_activity = 'In Progress - Disinfectant Mist Cycle';
+    }
+    const ms = memoryStore.machine_status.find((m) => m.kiosk_id === k.id);
+    const map = resolvePartsHealthMap(k, ms);
+    k.parts_health = map;
+    if (ms) {
+      ms.parts_health = map;
+      if (typeof ms.current_activity === 'string' && /uv/i.test(ms.current_activity)) {
+        ms.current_activity = k.current_activity;
+      }
+    }
+  }
+}
 
 async function ensureMySqlSchemaUpgraded(dbPool) {
   if (hasRunAutoMigration) return;
@@ -526,8 +649,55 @@ async function ensureMySqlSchemaUpgraded(dbPool) {
     await safeAddCol(
       'kiosks',
       'services_offered',
-      "VARCHAR(255) DEFAULT 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer' AFTER operating_hours"
+      `VARCHAR(255) DEFAULT '${DEFAULT_SERVICES_OFFERED}' AFTER operating_hours`
     );
+    await dbPool.query(
+      `ALTER TABLE kiosks MODIFY COLUMN services_offered VARCHAR(255) DEFAULT '${DEFAULT_SERVICES_OFFERED}'`
+    );
+    await dbPool.query(
+      `UPDATE kiosks SET services_offered = ?
+       WHERE services_offered IS NULL OR services_offered = '' OR services_offered LIKE '%UV%' OR services_offered LIKE '%Sanitation%'`,
+      [DEFAULT_SERVICES_OFFERED]
+    );
+    await safeAddCol('kiosks', 'parts_health', 'JSON NULL AFTER soap_level_pct');
+
+    // Forgot password codes + onboarding flag (the onboarding column was missing on MySQL)
+    await safeAddCol('users', 'reset_code_hash', 'VARCHAR(255) NULL AFTER invite_expires_at');
+    await safeAddCol('users', 'reset_code_expires_at', 'TIMESTAMP NULL AFTER reset_code_hash');
+    await safeAddCol('users', 'onboarding_completed', 'BOOLEAN DEFAULT FALSE AFTER reset_code_expires_at');
+
+    // Cancelled kiosk orders + multi-service orders
+    await dbPool.query(
+      `ALTER TABLE transactions MODIFY COLUMN payment_status ENUM('pending', 'paid', 'failed', 'refunded', 'cancelled') DEFAULT 'pending'`
+    );
+    await safeAddCol('transactions', 'services', 'JSON NULL AFTER service_name');
+
+    await dbPool.query(`
+      CREATE TABLE IF NOT EXISTS shoe_types (
+        id VARCHAR(60) PRIMARY KEY,
+        name VARCHAR(100) NOT NULL,
+        description VARCHAR(255) NULL,
+        badge VARCHAR(60) NULL,
+        material_care_note VARCHAR(255) NULL,
+        image_key VARCHAR(60) NULL,
+        image_url MEDIUMTEXT NULL,
+        is_active BOOLEAN DEFAULT TRUE,
+        sort_order INT DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        INDEX idx_shoe_types_active_sort (is_active, sort_order)
+      )
+    `);
+    const [shoeTypeCount] = await dbPool.query('SELECT COUNT(*) AS total FROM shoe_types');
+    if (Number(shoeTypeCount[0]?.total || 0) === 0) {
+      for (const s of DEFAULT_SHOE_TYPES) {
+        await dbPool.query(
+          `INSERT INTO shoe_types (id, name, description, badge, material_care_note, image_key, image_url, is_active, sort_order)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [s.id, s.name, s.description, s.badge, s.material_care_note, s.image_key, s.image_url, s.is_active, s.sort_order]
+        );
+      }
+    }
     await safeAddCol(
       'kiosks',
       'updated_at',
@@ -566,6 +736,7 @@ async function ensureMySqlSchemaUpgraded(dbPool) {
         FOREIGN KEY (kiosk_id) REFERENCES kiosks(id) ON DELETE CASCADE
       )
     `);
+    await safeAddCol('machine_status', 'parts_health', 'JSON NULL AFTER soap_level_pct');
   } catch (err) {
     console.warn('[DB Migration] Auto-upgrade check warning:', err.message);
   }
@@ -675,8 +846,11 @@ export function loadMemoryStore() {
         if (Array.isArray(data.machine_status)) memoryStore.machine_status = data.machine_status;
         if (Array.isArray(data.transactions)) memoryStore.transactions = data.transactions;
         if (Array.isArray(data.tokens)) memoryStore.tokens = data.tokens;
+        if (Array.isArray(data.shoe_types)) memoryStore.shoe_types = data.shoe_types;
+        if (Array.isArray(data.inquiries)) memoryStore.inquiries = data.inquiries;
       }
     }
+    upgradeMemoryStoreShape();
     ensureSampleBuyerInitialized();
     saveMemoryStore();
   } catch (err) {

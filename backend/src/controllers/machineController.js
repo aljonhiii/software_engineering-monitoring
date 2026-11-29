@@ -5,8 +5,175 @@ import {
   getAuthorizedKioskIdsForUser,
   hasValidCoordinates,
 } from '../config/db.js';
+import {
+  DEFAULT_SERVICES_OFFERED,
+  HARDWARE_PARTS,
+  buildKioskHealthFields,
+  clampPercent,
+  parsePartsHealth,
+  resolvePartsHealthMap,
+} from '../config/hardwareParts.js';
 import { broadcastMachineStatus, broadcastAlert } from '../services/socket.js';
 import { sendPushNotification } from '../services/notificationService.js';
+
+const LOW_TANK_PERCENT = 15;
+const CRITICAL_PART_PERCENT = 50;
+
+export async function getKioskOwnerIds(kioskId) {
+  const db = await getDbConnection();
+  if (db) {
+    const [ownerRows] = await db.query('SELECT buyer_id FROM kiosk_owners WHERE kiosk_id = ?', [kioskId]);
+    return ownerRows.map((r) => r.buyer_id);
+  }
+  return memoryStore.kiosk_owners.filter((ko) => ko.kiosk_id === kioskId).map((ko) => ko.buyer_id);
+}
+
+async function loadKioskRecords(kioskId) {
+  const db = await getDbConnection();
+  if (db) {
+    const [kRows] = await db.query('SELECT * FROM kiosks WHERE id = ? LIMIT 1', [kioskId]);
+    const [msRows] = await db.query('SELECT * FROM machine_status WHERE kiosk_id = ? LIMIT 1', [kioskId]);
+    return { db, kiosk: kRows[0] || null, ms: msRows[0] || null };
+  }
+  return {
+    db: null,
+    kiosk: memoryStore.kiosks.find((k) => k.id === kioskId) || null,
+    ms: memoryStore.machine_status.find((m) => m.kiosk_id === kioskId) || null,
+  };
+}
+
+/**
+ * Persist a full machine-status update (tank levels + 13-part health) to MySQL or the JSON store.
+ */
+export async function persistMachineState(kioskId, state) {
+  const {
+    status,
+    doorLocked,
+    waterLevelPercent,
+    soapLevelPercent,
+    currentOrderId,
+    currentActivity,
+    errorCode,
+    partsMap,
+    touchHeartbeat = true,
+  } = state;
+  const db = await getDbConnection();
+  const partsJson = JSON.stringify(partsMap);
+
+  if (db) {
+    await db.query(
+      `UPDATE kiosks
+       SET status = ?, door_locked = ?, water_level_pct = ?, soap_level_pct = ?, parts_health = ?, current_order_id = ?, current_activity = ?${touchHeartbeat ? ', last_heartbeat = NOW()' : ''}
+       WHERE id = ?`,
+      [status, doorLocked, waterLevelPercent, soapLevelPercent, partsJson, currentOrderId, currentActivity, kioskId]
+    );
+    await db.query(
+      `INSERT INTO machine_status (kiosk_id, status, door_locked, water_level_pct, soap_level_pct, parts_health, current_order_id, current_activity, error_code, last_heartbeat)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())
+       ON DUPLICATE KEY UPDATE
+         status = VALUES(status),
+         door_locked = VALUES(door_locked),
+         water_level_pct = VALUES(water_level_pct),
+         soap_level_pct = VALUES(soap_level_pct),
+         parts_health = VALUES(parts_health),
+         current_order_id = VALUES(current_order_id),
+         current_activity = VALUES(current_activity),
+         error_code = VALUES(error_code)${touchHeartbeat ? ',\n         last_heartbeat = NOW()' : ''}`,
+      [kioskId, status, doorLocked, waterLevelPercent, soapLevelPercent, partsJson, currentOrderId, currentActivity, errorCode]
+    );
+    return;
+  }
+
+  const nowIso = new Date().toISOString();
+  const k = memoryStore.kiosks.find((item) => item.id === kioskId);
+  if (k) {
+    k.status = status;
+    k.door_locked = doorLocked ? 1 : 0;
+    k.water_level_pct = waterLevelPercent;
+    k.soap_level_pct = soapLevelPercent;
+    k.parts_health = partsMap;
+    k.current_order_id = currentOrderId;
+    k.current_activity = currentActivity;
+    if (touchHeartbeat) k.last_heartbeat = nowIso;
+    k.updated_at = nowIso;
+  }
+
+  const ms = memoryStore.machine_status.find((m) => m.kiosk_id === kioskId);
+  if (ms) {
+    ms.status = status;
+    ms.door_locked = doorLocked ? 1 : 0;
+    ms.water_level_pct = waterLevelPercent;
+    ms.soap_level_pct = soapLevelPercent;
+    ms.parts_health = partsMap;
+    ms.current_order_id = currentOrderId;
+    ms.current_activity = currentActivity;
+    ms.error_code = errorCode;
+    if (touchHeartbeat) ms.last_heartbeat = nowIso;
+    ms.updated_at = nowIso;
+  } else if (k) {
+    memoryStore.machine_status.push({
+      kiosk_id: kioskId,
+      status,
+      door_locked: doorLocked ? 1 : 0,
+      water_level_pct: waterLevelPercent,
+      soap_level_pct: soapLevelPercent,
+      parts_health: partsMap,
+      current_order_id: currentOrderId,
+      current_activity: currentActivity,
+      error_code: errorCode,
+      last_heartbeat: nowIso,
+      updated_at: nowIso,
+    });
+  }
+  saveMemoryStore();
+}
+
+/**
+ * Push + socket alerts for tanks that just dropped to the refill threshold and parts that just
+ * became critical. Only fires on the transition so a steady low reading does not spam owners.
+ */
+export function emitHealthAlerts(kioskId, previousMap, nextMap, ownerIds) {
+  const tanks = [
+    ['disinfectantReservoir', 'Disinfectant Solution Tank (Tank S)'],
+    ['deodorizerReservoir', 'Deodorizer Solution Tank (Tank D)'],
+  ];
+  for (const [key, label] of tanks) {
+    const before = previousMap?.[key];
+    const after = nextMap[key];
+    if (after <= LOW_TANK_PERCENT && (before === undefined || before > LOW_TANK_PERCENT)) {
+      const message = `${label} on ${kioskId} is at ${after}%. Refill soon.`;
+      broadcastAlert({ type: 'warning', kioskId, partKey: key, message, time: new Date().toISOString() }, ownerIds);
+      sendPushNotification(`⚠️ Low ${label.split(' (')[0]}`, message, { kioskId, partKey: key, percent: after });
+    }
+  }
+
+  for (const part of HARDWARE_PARTS) {
+    if (part.category === 'consumables') continue;
+    const before = previousMap?.[part.key];
+    const after = nextMap[part.key];
+    if (after < CRITICAL_PART_PERCENT && (before === undefined || before >= CRITICAL_PART_PERCENT)) {
+      const message = `${part.name} on ${kioskId} health dropped to ${after}%. Inspect or replace it.`;
+      broadcastAlert({ type: 'error', kioskId, partKey: part.key, message, time: new Date().toISOString() }, ownerIds);
+      sendPushNotification('🚨 Critical Hardware Part', message, { kioskId, partKey: part.key, percent: after });
+    }
+  }
+}
+
+export function buildMachinePayload(kioskId, state) {
+  const healthFields = buildKioskHealthFields(
+    { id: kioskId, water_level_pct: state.waterLevelPercent, soap_level_pct: state.soapLevelPercent },
+    { water_level_pct: state.waterLevelPercent, soap_level_pct: state.soapLevelPercent, parts_health: state.partsMap }
+  );
+  return {
+    id: kioskId,
+    status: state.status,
+    doorLocked: Boolean(state.doorLocked),
+    currentOrderId: state.currentOrderId,
+    currentActivity: state.currentActivity,
+    lastHeartbeat: new Date().toISOString(),
+    ...healthFields,
+  };
+}
 
 export async function getMachineStatus(req, res) {
   try {
@@ -76,11 +243,10 @@ export async function getMachineStatus(req, res) {
         operatingHours: k.operating_hours || '8:00 AM - 10:00 PM Daily',
         status,
         doorLocked: Boolean(ms?.door_locked ?? k.door_locked),
-        waterLevelPercent: ms?.water_level_pct ?? k.water_level_pct ?? 100,
-        soapLevelPercent: ms?.soap_level_pct ?? k.soap_level_pct ?? 100,
         currentOrderId: ms?.current_order_id ?? k.current_order_id,
         currentActivity: ms?.current_activity || k.current_activity || 'Idle',
         lastHeartbeat: hb,
+        ...buildKioskHealthFields(k, ms),
       };
     });
 
@@ -94,145 +260,83 @@ export async function getMachineStatus(req, res) {
 // Endpoint called by ESP32 microcontroller or Kiosk controller
 export async function recordHeartbeat(req, res) {
   try {
-    const {
-      kioskId = 'KIOSK-01-MAIN',
-      doorLocked = false,
-      waterLevelPercent = 100,
-      soapLevelPercent = 100,
-      currentOrderId = null,
-      currentActivity = 'Idle',
-      status = 'online',
-      errorCode = null,
-    } = req.body;
+    const body = req.body || {};
+    const kioskId = body.kioskId || 'KIOSK-01-MAIN';
+    const { kiosk, ms } = await loadKioskRecords(kioskId);
+    const previousMap = kiosk || ms ? resolvePartsHealthMap(kiosk || { id: kioskId }, ms) : null;
 
-    const db = await getDbConnection();
+    const incomingParts = parsePartsHealth(body.partsHealth);
+    const pick = (...values) => values.find((v) => v !== undefined && v !== null && v !== '');
+    const waterLevelPercent = clampPercent(
+      pick(
+        body.disinfectantLevelPercent,
+        body.waterLevelPercent,
+        incomingParts.disinfectantReservoir,
+        ms?.water_level_pct,
+        kiosk?.water_level_pct
+      ),
+      100
+    );
+    const soapLevelPercent = clampPercent(
+      pick(
+        body.deodorizerLevelPercent,
+        body.soapLevelPercent,
+        incomingParts.deodorizerReservoir,
+        ms?.soap_level_pct,
+        kiosk?.soap_level_pct
+      ),
+      100
+    );
 
-    if (db) {
-      await db.query(
-        `UPDATE kiosks 
-         SET status = ?, door_locked = ?, water_level_pct = ?, soap_level_pct = ?, current_order_id = ?, current_activity = ?, last_heartbeat = NOW()
-         WHERE id = ?`,
-        [status, doorLocked, waterLevelPercent, soapLevelPercent, currentOrderId, currentActivity, kioskId]
-      );
-
-      await db.query(
-        `INSERT INTO machine_status (kiosk_id, status, door_locked, water_level_pct, soap_level_pct, current_order_id, current_activity, error_code, last_heartbeat)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())
-         ON DUPLICATE KEY UPDATE
-           status = VALUES(status),
-           door_locked = VALUES(door_locked),
-           water_level_pct = VALUES(water_level_pct),
-           soap_level_pct = VALUES(soap_level_pct),
-           current_order_id = VALUES(current_order_id),
-           current_activity = VALUES(current_activity),
-           error_code = VALUES(error_code),
-           last_heartbeat = NOW()`,
-        [kioskId, status, doorLocked, waterLevelPercent, soapLevelPercent, currentOrderId, currentActivity, errorCode]
-      );
-
-      // Log event
-      if (errorCode || waterLevelPercent < 20 || soapLevelPercent < 20) {
-        await db.query(
-          'INSERT INTO machine_logs (kiosk_id, event_type, details) VALUES (?, ?, ?)',
-          [kioskId, errorCode ? 'error' : 'refill_needed', JSON.stringify(req.body)]
-        );
-      }
-    } else {
-      const nowIso = new Date().toISOString();
-      const k = memoryStore.kiosks.find((item) => item.id === kioskId);
-      if (k) {
-        k.status = status;
-        k.door_locked = doorLocked ? 1 : 0;
-        k.water_level_pct = waterLevelPercent;
-        k.soap_level_pct = soapLevelPercent;
-        k.current_order_id = currentOrderId;
-        k.current_activity = currentActivity;
-        k.last_heartbeat = nowIso;
-        k.updated_at = nowIso;
-      }
-
-      const ms = memoryStore.machine_status.find((m) => m.kiosk_id === kioskId);
-      if (ms) {
-        ms.status = status;
-        ms.door_locked = doorLocked ? 1 : 0;
-        ms.water_level_pct = waterLevelPercent;
-        ms.soap_level_pct = soapLevelPercent;
-        ms.current_order_id = currentOrderId;
-        ms.current_activity = currentActivity;
-        ms.error_code = errorCode;
-        ms.last_heartbeat = nowIso;
-        ms.updated_at = nowIso;
-      } else if (k) {
-        memoryStore.machine_status.push({
-          kiosk_id: kioskId,
-          status,
-          door_locked: doorLocked ? 1 : 0,
-          water_level_pct: waterLevelPercent,
-          soap_level_pct: soapLevelPercent,
-          current_order_id: currentOrderId,
-          current_activity: currentActivity,
-          error_code: errorCode,
-          last_heartbeat: nowIso,
-          updated_at: nowIso,
-        });
-      }
-      saveMemoryStore();
-    }
-
-    const payload = {
-      id: kioskId,
-      status,
-      doorLocked: Boolean(doorLocked),
-      waterLevelPercent,
-      soapLevelPercent,
-      currentOrderId,
-      currentActivity,
-      lastHeartbeat: new Date().toISOString(),
+    const partsMap = {
+      ...(previousMap || resolvePartsHealthMap({ id: kioskId })),
+      ...incomingParts,
+      disinfectantReservoir: waterLevelPercent,
+      deodorizerReservoir: soapLevelPercent,
     };
 
+    const state = {
+      status: body.status || 'online',
+      doorLocked: Boolean(body.doorLocked),
+      waterLevelPercent,
+      soapLevelPercent,
+      currentOrderId: body.currentOrderId ?? null,
+      currentActivity: body.currentActivity || 'Idle',
+      errorCode: body.errorCode ?? null,
+      partsMap,
+    };
+
+    await persistMachineState(kioskId, state);
+
+    const db = await getDbConnection();
+    if (db && (state.errorCode || waterLevelPercent < 20 || soapLevelPercent < 20)) {
+      await db.query('INSERT INTO machine_logs (kiosk_id, event_type, details) VALUES (?, ?, ?)', [
+        kioskId,
+        state.errorCode ? 'error' : 'refill_needed',
+        JSON.stringify(body),
+      ]);
+    }
+
+    const payload = buildMachinePayload(kioskId, state);
+
     // Real-time broadcast to connected apps (scoped to kiosk owners)
-    // Resolve all buyer IDs that own this kiosk and emit to their rooms
-    const db2 = await getDbConnection();
-    let ownerIds = [];
-    if (db2) {
-      const [ownerRows] = await db2.query(
-        'SELECT buyer_id FROM kiosk_owners WHERE kiosk_id = ?',
-        [kioskId]
-      );
-      ownerIds = ownerRows.map((r) => r.buyer_id);
-    } else {
-      ownerIds = memoryStore.kiosk_owners
-        .filter((ko) => ko.kiosk_id === kioskId)
-        .map((ko) => ko.buyer_id);
-    }
-
+    const ownerIds = await getKioskOwnerIds(kioskId);
     broadcastMachineStatus(payload, ownerIds);
+    emitHealthAlerts(kioskId, previousMap, partsMap, ownerIds);
 
-    // Consumable refill alerts
-    if (waterLevelPercent <= 15) {
-      sendPushNotification(
-        '⚠️ Low Water Warning',
-        `Kiosk ${kioskId} clean water reservoir is at ${waterLevelPercent}%!`,
-        { kioskId, waterLevelPercent }
+    if (state.errorCode) {
+      broadcastAlert(
+        {
+          type: 'error',
+          message: `Hardware Error [${state.errorCode}] on ${kioskId}`,
+          time: new Date().toISOString(),
+        },
+        ownerIds
       );
-    }
-    if (soapLevelPercent <= 15) {
-      sendPushNotification(
-        '⚠️ Low Detergent Warning',
-        `Kiosk ${kioskId} detergent soap is at ${soapLevelPercent}%!`,
-        { kioskId, soapLevelPercent }
-      );
-    }
-    if (errorCode) {
-      broadcastAlert({
-        type: 'error',
-        message: `Hardware Error [${errorCode}] on ${kioskId}`,
-        time: new Date().toISOString(),
-      }, ownerIds);
       sendPushNotification(
         '🚨 Machine Error Detected',
-        `Hardware Error Code: ${errorCode} on Kiosk ${kioskId}`,
-        { kioskId, errorCode }
+        `Hardware Error Code: ${state.errorCode} on Kiosk ${kioskId}`,
+        { kioskId, errorCode: state.errorCode }
       );
     }
 
@@ -303,7 +407,7 @@ export async function registerKioskLocation(req, res) {
         is_active: 1,
         is_public: 1,
         operating_hours: '8:00 AM - 10:00 PM Daily',
-        services_offered: 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+        services_offered: DEFAULT_SERVICES_OFFERED,
         door_locked: 0,
         water_level_pct: 100,
         soap_level_pct: 100,

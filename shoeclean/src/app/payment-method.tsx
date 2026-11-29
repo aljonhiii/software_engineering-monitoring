@@ -1,6 +1,6 @@
 /**
  * Step 5: Payment Method Selection Screen
- * Customer chooses their preferred payment method (Coins, Bills, or E-Wallet QR).
+ * Customer chooses Coin Slot or E-Wallet (QR). The kiosk has no paper bill acceptor.
  */
 
 import React, { useState, useEffect } from 'react';
@@ -20,6 +20,7 @@ import {
   Spacing,
   BorderRadius,
   Shadows,
+  describeServices,
 } from '../constants';
 import { useOrder } from '../store/orderStore';
 import { PaymentMethodCard } from '../components/payment';
@@ -27,6 +28,7 @@ import { PrimaryButton, ErrorBanner, ScreenHeader } from '../components/common';
 import { formatPrice } from '../utils';
 import { PaymentMethod } from '../types';
 import { useResponsive } from '../hooks';
+import { cancelOpenOrder, updateOpenOrderPaymentMethod } from '../services';
 
 export default function PaymentMethodScreen() {
   const router = useRouter();
@@ -44,12 +46,12 @@ export default function PaymentMethodScreen() {
 
   // If user navigated directly or state was cleared, redirect safely in useEffect
   useEffect(() => {
-    if (!state.selectedService) {
+    if (state.selectedServices.length === 0) {
       router.replace('/');
     }
-  }, [state.selectedService, router]);
+  }, [state.selectedServices.length, router]);
 
-  if (!state.selectedService) {
+  if (state.selectedServices.length === 0) {
     return null;
   }
 
@@ -57,6 +59,7 @@ export default function PaymentMethodScreen() {
     setSelectedMethod(method);
     setErrorMessage(null);
     dispatch({ type: 'SET_PAYMENT_METHOD', method });
+    updateOpenOrderPaymentMethod(state.orderId, method);
   };
 
   const handleContinue = () => {
@@ -71,7 +74,14 @@ export default function PaymentMethodScreen() {
     router.back();
   };
 
-  const isThreeCols = paymentColumns === 3;
+  // The order was confirmed on the summary screen, so let the owner see the cancellation
+  const handleCancel = () => {
+    cancelOpenOrder();
+    router.replace('/');
+  };
+
+  // Two payment channels side by side on tablets and landscape kiosks
+  const isThreeCols = paymentColumns >= 2;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -85,7 +95,7 @@ export default function PaymentMethodScreen() {
           <Text style={styles.stepIndicator}>Step 5 of 10: Payment Method</Text>
           <TouchableOpacity
             style={styles.cancelButton}
-            onPress={() => router.replace('/')}
+            onPress={handleCancel}
             activeOpacity={0.7}
           >
             <Text style={styles.cancelButtonText}>Cancel</Text>
@@ -107,7 +117,8 @@ export default function PaymentMethodScreen() {
             <Text style={styles.amountValue}>{formatPrice(state.totalPrice)}</Text>
             <View style={styles.servicePill}>
               <Text style={styles.servicePillText}>
-                {state.selectedShoeCategory?.name} • {state.selectedService.name}
+                {state.selectedShoeCategory?.name} • {describeServices(state.selectedServices)}
+                {state.selectedAddons.length > 0 ? ' + Dryer' : ''}
               </Text>
             </View>
           </View>
@@ -154,25 +165,9 @@ export default function PaymentMethodScreen() {
               ]}
             >
               <PaymentMethodCard
-                method="bills"
-                title="Bill Acceptor"
-                subtitle="Accepts ₱20, ₱50, ₱100 notes"
-                icon="wallet-outline"
-                isSelected={selectedMethod === 'bills'}
-                onSelect={handleSelectMethod}
-              />
-            </View>
-
-            <View
-              style={[
-                styles.methodWrapper,
-                isThreeCols && styles.methodWrapperRow,
-              ]}
-            >
-              <PaymentMethodCard
                 method="ewallet"
                 title="E-Wallet (QR)"
-                subtitle="GCash, Maya, ShopeePay, QR Ph"
+                subtitle="GCash, Maya, QR Ph"
                 icon="qr-code-outline"
                 isSelected={selectedMethod === 'ewallet'}
                 onSelect={handleSelectMethod}
@@ -191,8 +186,6 @@ export default function PaymentMethodScreen() {
               {selectedMethod
                 ? selectedMethod === 'ewallet'
                   ? 'Contactless E-Wallet (QR)'
-                  : selectedMethod === 'bills'
-                  ? 'Paper Bill Acceptor'
                   : 'Coin Slot'
                 : 'Select a payment method above'}
             </Text>

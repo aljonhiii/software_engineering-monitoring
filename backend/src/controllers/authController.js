@@ -8,6 +8,7 @@ import {
   getAuthorizedKioskIdsForUser,
   checkUserOnboardingStatus,
 } from '../config/db.js';
+import { maskEmailHalf, sendPasswordResetEmail } from '../services/emailService.js';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'kixcleen_super_secret_jwt_key_2026_monitor';
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
@@ -495,6 +496,223 @@ export async function completeAccountSetup(req, res) {
     });
   } catch (err) {
     console.error('[Auth] completeAccountSetup error:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Forgot password: 6-digit email code for owner accounts
+// ---------------------------------------------------------------------------
+
+const RESET_CODE_TTL_MINUTES = 15;
+const RESET_RESEND_COOLDOWN_MS = 30 * 1000;
+const RESET_MAX_ATTEMPTS = 5;
+// Wrong-code attempts per user, kept in memory so it works with MySQL and the JSON store.
+const resetAttempts = new Map();
+
+function hashResetCode(code) {
+  return crypto.createHash('sha256').update(String(code).trim()).digest('hex');
+}
+
+async function findUserByIdentifier(identifier) {
+  const cleanId = String(identifier || '').trim();
+  if (!cleanId) return null;
+  const db = await getDbConnection();
+  if (db) {
+    const [rows] = await db.query(
+      'SELECT * FROM users WHERE (username = ? OR email = ?) LIMIT 1',
+      [cleanId, cleanId]
+    );
+    return rows[0] || null;
+  }
+  const lower = cleanId.toLowerCase();
+  return (
+    memoryStore.users.find(
+      (u) => u.username?.toLowerCase() === lower || u.email?.toLowerCase() === lower
+    ) || null
+  );
+}
+
+async function saveResetCode(userId, codeHash, expiresAt) {
+  const db = await getDbConnection();
+  if (db) {
+    await db.query(
+      'UPDATE users SET reset_code_hash = ?, reset_code_expires_at = ? WHERE id = ?',
+      [codeHash, expiresAt ? new Date(expiresAt) : null, userId]
+    );
+  } else {
+    const u = memoryStore.users.find((item) => item.id === userId);
+    if (u) {
+      u.reset_code_hash = codeHash;
+      u.reset_code_expires_at = expiresAt ? new Date(expiresAt).toISOString() : null;
+      saveMemoryStore();
+    }
+  }
+}
+
+/** Returns null when the code is valid, otherwise { status, message }. */
+function checkResetCode(user, code) {
+  const cleanCode = String(code || '').trim();
+  if (!/^\d{6}$/.test(cleanCode)) {
+    return { status: 400, message: 'Enter the 6-digit verification code from your email.' };
+  }
+  if (!user.reset_code_hash || !user.reset_code_expires_at) {
+    return { status: 400, message: 'No reset code was requested for this account. Request a new code.' };
+  }
+  if (new Date(user.reset_code_expires_at).getTime() < Date.now()) {
+    return { status: 410, message: 'This verification code has expired. Request a new code.' };
+  }
+  const attempts = resetAttempts.get(user.id) || 0;
+  if (attempts >= RESET_MAX_ATTEMPTS) {
+    return { status: 429, message: 'Too many incorrect attempts. Request a new code.' };
+  }
+  const expected = Buffer.from(String(user.reset_code_hash), 'hex');
+  const actual = Buffer.from(hashResetCode(cleanCode), 'hex');
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+    resetAttempts.set(user.id, attempts + 1);
+    return { status: 400, message: 'Incorrect verification code. Check your email and try again.' };
+  }
+  return null;
+}
+
+function checkResetAccount(user) {
+  if (!user) {
+    return { status: 404, message: 'No account matches that email or username.' };
+  }
+  if (!user.is_active || user.account_status === 'deactivated') {
+    return { status: 403, message: 'This account has been deactivated by the Super Admin.' };
+  }
+  if (user.account_status === 'invited') {
+    return {
+      status: 403,
+      message: 'This account has not been set up yet. Use the invitation link in your email first.',
+    };
+  }
+  if (!user.email) {
+    return { status: 400, message: 'This account has no email address on file.' };
+  }
+  return null;
+}
+
+export async function forgotPassword(req, res) {
+  try {
+    const user = await findUserByIdentifier(req.body?.identifier);
+    const accountError = checkResetAccount(user);
+    if (accountError) {
+      return res.status(accountError.status).json({ success: false, message: accountError.message });
+    }
+
+    if (user.reset_code_expires_at) {
+      const issuedAt = new Date(user.reset_code_expires_at).getTime() - RESET_CODE_TTL_MINUTES * 60 * 1000;
+      const waitMs = issuedAt + RESET_RESEND_COOLDOWN_MS - Date.now();
+      if (waitMs > 0) {
+        const seconds = Math.ceil(waitMs / 1000);
+        return res.status(429).json({
+          success: false,
+          message: `Please wait ${seconds} seconds before requesting another code.`,
+          retryAfterSeconds: seconds,
+        });
+      }
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const expiresAt = Date.now() + RESET_CODE_TTL_MINUTES * 60 * 1000;
+    await saveResetCode(user.id, hashResetCode(code), expiresAt);
+    resetAttempts.delete(user.id);
+
+    const delivery = await sendPasswordResetEmail({
+      to: user.email,
+      fullName: user.full_name,
+      code,
+      expiresMinutes: RESET_CODE_TTL_MINUTES,
+    });
+
+    if (delivery.mode === 'smtp_error') {
+      // Let the user retry straight away instead of waiting out the resend cooldown.
+      await saveResetCode(user.id, null, null);
+      return res.status(502).json({
+        success: false,
+        message: 'We could not send the verification email right now. Please try again in a moment.',
+        deliveryMode: delivery.mode,
+      });
+    }
+
+    const maskedEmail = maskEmailHalf(user.email);
+    res.json({
+      success: true,
+      message: `We sent a 6-digit verification code to ${maskedEmail}.`,
+      maskedEmail,
+      deliveryMode: delivery.mode,
+      expiresInMinutes: RESET_CODE_TTL_MINUTES,
+      resendAfterSeconds: RESET_RESEND_COOLDOWN_MS / 1000,
+    });
+  } catch (err) {
+    console.error('[Auth] forgotPassword error:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+export async function verifyResetCode(req, res) {
+  try {
+    const { identifier, code } = req.body || {};
+    const user = await findUserByIdentifier(identifier);
+    const accountError = checkResetAccount(user);
+    if (accountError) {
+      return res.status(accountError.status).json({ success: false, message: accountError.message });
+    }
+    const codeError = checkResetCode(user, code);
+    if (codeError) {
+      return res.status(codeError.status).json({ success: false, message: codeError.message });
+    }
+    res.json({ success: true, message: 'Code verified. You can now set a new password.' });
+  } catch (err) {
+    console.error('[Auth] verifyResetCode error:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+export async function resetPassword(req, res) {
+  try {
+    const { identifier, code, newPassword } = req.body || {};
+    if (!newPassword || String(newPassword).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 6 characters long.',
+      });
+    }
+
+    const user = await findUserByIdentifier(identifier);
+    const accountError = checkResetAccount(user);
+    if (accountError) {
+      return res.status(accountError.status).json({ success: false, message: accountError.message });
+    }
+    const codeError = checkResetCode(user, code);
+    if (codeError) {
+      return res.status(codeError.status).json({ success: false, message: codeError.message });
+    }
+
+    const passwordHash = await bcrypt.hash(String(newPassword), 10);
+    const db = await getDbConnection();
+    if (db) {
+      await db.query(
+        'UPDATE users SET password_hash = ?, reset_code_hash = NULL, reset_code_expires_at = NULL, updated_at = NOW() WHERE id = ?',
+        [passwordHash, user.id]
+      );
+    } else {
+      const u = memoryStore.users.find((item) => item.id === user.id);
+      if (u) {
+        u.password_hash = passwordHash;
+        u.reset_code_hash = null;
+        u.reset_code_expires_at = null;
+        u.updated_at = new Date().toISOString();
+        saveMemoryStore();
+      }
+    }
+    resetAttempts.delete(user.id);
+
+    res.json({ success: true, message: 'Your password has been reset. You can now sign in.' });
+  } catch (err) {
+    console.error('[Auth] resetPassword error:', err);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 }

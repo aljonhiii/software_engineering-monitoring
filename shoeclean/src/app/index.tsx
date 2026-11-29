@@ -1,7 +1,7 @@
 /**
  * Step 1: Welcome Screen - Customer entrance for KixCleen.
  * Features an automated, animated slideshow that explains the vending system
- * (Deep Foam Scrub, Dual Rotating Brushes, Hot Air Drying & UV Sanitization, Touchless Pickup),
+ * (hang both shoes on the hooks, brushless fine-mist Disinfectant / Deodorizer, optional warm-air drying),
  * matching the petrol-blue (#10394F) aesthetic with interactive pagination and GET STARTED CTA.
  */
 
@@ -21,6 +21,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Colors, Spacing, AppConfig, setStoredKioskId } from '../constants';
 import { registerShoecleanOrigin } from '../services/kioskMonitoringService';
+import { cancelOpenOrder, interruptActiveWash } from '../services/openOrderTracker';
 import { useOrder } from '../store/orderStore';
 import { useResponsive } from '../hooks';
 import { WelcomeSlideshow, KixCleenLogo } from '../components/common';
@@ -47,6 +48,9 @@ export default function WelcomeScreen() {
 
   // Ensure state is completely fresh for a new transaction whenever landing on Welcome
   useEffect(() => {
+    // Landing here with a confirmed-but-unpaid order means it was interrupted
+    cancelOpenOrder();
+    interruptActiveWash();
     dispatch({ type: 'RESET_SESSION' });
     setCurrentKioskId(AppConfig.kioskId);
     setModalKioskInput(AppConfig.kioskId);

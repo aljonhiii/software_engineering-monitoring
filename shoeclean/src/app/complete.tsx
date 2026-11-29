@@ -20,6 +20,7 @@ import {
   Spacing,
   BorderRadius,
   Shadows,
+  describeServices,
 } from '../constants';
 import { useOrder } from '../store/orderStore';
 import { PrimaryButton, Card } from '../components/common';
@@ -139,13 +140,13 @@ export default function CompleteScreen() {
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>Cleaning Program</Text>
               <Text style={styles.receiptVal}>
-                {state.selectedService?.name || 'Sanitation'}
+                {describeServices(state.selectedServices)}
               </Text>
             </View>
 
             {state.selectedAddons.length > 0 && (
               <View style={styles.receiptRow}>
-                <Text style={styles.receiptLabel}>Applied Treatments</Text>
+                <Text style={styles.receiptLabel}>Add-On</Text>
                 <Text style={styles.receiptVal}>
                   {state.selectedAddons.map((a) => a.name).join(', ')}
                 </Text>
@@ -155,7 +156,7 @@ export default function CompleteScreen() {
             <View style={styles.receiptRow}>
               <Text style={styles.receiptLabel}>Payment Method</Text>
               <Text style={styles.receiptVal}>
-                {state.paymentMethod ? state.paymentMethod.toUpperCase() : 'CASH'}
+                {state.paymentMethod === 'ewallet' ? 'E-WALLET (QR)' : 'COIN SLOT'}
               </Text>
             </View>
 

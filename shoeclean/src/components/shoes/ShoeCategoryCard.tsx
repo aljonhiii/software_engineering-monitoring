@@ -27,7 +27,7 @@ export function ShoeCategoryCard({
   category,
   isSelected,
   onSelect,
-  basePrice = 30,
+  basePrice = 20,
 }: ShoeCategoryCardProps) {
   return (
     <TouchableOpacity
@@ -53,7 +53,12 @@ export function ShoeCategoryCard({
 
       {/* Shoe Illustration Container */}
       <View style={styles.illustrationContainer}>
-        <ShoeIllustration categoryId={category.id} size={135} />
+        <ShoeIllustration
+          categoryId={category.id}
+          imageKey={category.imageKey}
+          imageUrl={category.imageUrl}
+          size={135}
+        />
       </View>
 
       {/* Text & Action Row */}

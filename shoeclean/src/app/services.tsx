@@ -1,6 +1,7 @@
 /**
  * Step 3: Cleaning Service Selection Screen
- * Displays cleaning packages tailored to the customer's selected shoe category.
+ * Customers pick one or both cleaning lanes (Disinfectant ₱20, Deodorizer ₱20).
+ * The warm-air Dryer add-on (₱20) unlocks only after at least one cleaning type is chosen.
  */
 
 import React, { useState } from 'react';
@@ -21,6 +22,7 @@ import {
   Shadows,
   CLEANING_SERVICES,
   SERVICE_ADDONS,
+  describeServices,
 } from '../constants';
 import { useOrder } from '../store/orderStore';
 import { ServiceCard, AddonCard } from '../components/services';
@@ -28,6 +30,8 @@ import { PrimaryButton, ErrorBanner, ScreenHeader } from '../components/common';
 import { formatPrice } from '../utils';
 import { CleaningService, ServiceAddon } from '../types';
 import { useResponsive } from '../hooks';
+
+const DRYER_LOCK_HINT = 'Select Disinfectant or Deodorizer first to enable Dryer';
 
 export default function ServicesScreen() {
   const router = useRouter();
@@ -42,18 +46,24 @@ export default function ServicesScreen() {
   const { state, dispatch } = useOrder();
   const [validationError, setValidationError] = useState<string | null>(null);
 
-  const handleSelectService = (service: CleaningService) => {
+  const hasCleaning = state.selectedServices.length > 0;
+
+  const handleToggleService = (service: CleaningService) => {
     setValidationError(null);
-    dispatch({ type: 'SELECT_SERVICE', service });
+    dispatch({ type: 'TOGGLE_SERVICE', service });
   };
 
   const handleToggleAddon = (addon: ServiceAddon) => {
+    if (!hasCleaning) {
+      setValidationError(DRYER_LOCK_HINT);
+      return;
+    }
     dispatch({ type: 'TOGGLE_ADDON', addon });
   };
 
   const handleProceed = () => {
-    if (!state.selectedService) {
-      setValidationError('Please select a cleaning service tier before proceeding.');
+    if (!hasCleaning) {
+      setValidationError('Please select Disinfectant, Deodorizer, or both before proceeding.');
       return;
     }
     router.push('/summary');
@@ -63,7 +73,7 @@ export default function ServicesScreen() {
     router.back();
   };
 
-  const isThreeColServices = serviceColumns === 3;
+  const isThreeColServices = serviceColumns >= 2;
   const isTwoColAddons = isLandscape || isTablet;
 
   return (
@@ -96,7 +106,7 @@ export default function ServicesScreen() {
         <View style={[styles.contentContainer, { maxWidth: contentMaxWidth }]}>
           <ScreenHeader
             title="SELECT CLEANING SERVICE"
-            subtitle="Choose one service for your shoes, plus any optional add-ons below"
+            subtitle="Select one or both cleaning types (₱20 each). Choose at least one cleaning before adding the Dryer."
           />
 
           {validationError && (
@@ -107,7 +117,7 @@ export default function ServicesScreen() {
           )}
 
           {/* Cleaning Packages Section */}
-          <Text style={styles.sectionTitle}>1. Choose a Service</Text>
+          <Text style={styles.sectionTitle}>1. Choose Cleaning (one or both)</Text>
           <View
             style={[
               styles.servicesGrid,
@@ -124,15 +134,15 @@ export default function ServicesScreen() {
               >
                 <ServiceCard
                   service={service}
-                  isSelected={state.selectedService?.id === service.id}
-                  onSelect={handleSelectService}
+                  isSelected={state.selectedServices.some((s) => s.id === service.id)}
+                  onSelect={handleToggleService}
                 />
               </View>
             ))}
           </View>
 
           {/* Optional Add-ons Section */}
-          <Text style={styles.sectionTitle}>2. Optional Add-Ons</Text>
+          <Text style={styles.sectionTitle}>2. Optional Add-On</Text>
           <View
             style={[
               styles.addonsGrid,
@@ -153,6 +163,8 @@ export default function ServicesScreen() {
                     addon={addon}
                     isSelected={isSelected}
                     onToggle={handleToggleAddon}
+                    disabled={!hasCleaning}
+                    lockHint={DRYER_LOCK_HINT}
                   />
                 </View>
               );
@@ -165,9 +177,10 @@ export default function ServicesScreen() {
       <View style={styles.bottomBar}>
         <View style={[styles.bottomBarInner, { maxWidth: contentMaxWidth }]}>
           <View style={styles.totalInfo}>
-            <Text style={styles.totalLabel}>
-              {state.selectedService ? state.selectedService.name : 'No service selected'}
-              {state.selectedAddons.length > 0 && ` + ${state.selectedAddons.length} extra`}
+            <Text style={styles.totalLabel} numberOfLines={2}>
+              {hasCleaning ? describeServices(state.selectedServices) : 'No cleaning selected'}
+              {state.selectedAddons.length > 0 &&
+                ` + ${state.selectedAddons.map((a) => a.name).join(' + ')}`}
             </Text>
             <Text style={styles.totalAmount}>
               {formatPrice(state.totalPrice)}
@@ -177,7 +190,7 @@ export default function ServicesScreen() {
           <PrimaryButton
             title="Continue"
             onPress={handleProceed}
-            disabled={!state.selectedService}
+            disabled={!hasCleaning}
             size="large"
             style={styles.proceedButton}
           />

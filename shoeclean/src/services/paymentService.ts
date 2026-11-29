@@ -27,14 +27,14 @@ export async function processPayment(
     setTimeout(resolve, AppConfig.simulatedPaymentDelay)
   );
 
-  // High success rate for coin/bill acceptors
+  // High success rate for the coin acceptor
   const isSuccess = Math.random() < 0.98;
 
   return {
     success: isSuccess,
     transactionId: generateId(),
     message: isSuccess
-      ? `Payment of ₱${amount} received via ${method === 'coins' ? 'Coin Slot' : 'Bill Acceptor'}`
+      ? `Payment of ₱${amount} received via ${method === 'coins' ? 'Coin Slot' : 'E-Wallet (QR)'}`
       : 'Hardware feeder error. Please retrieve your money and try again.',
     timestamp: new Date(),
   };

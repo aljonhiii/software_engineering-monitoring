@@ -4,7 +4,26 @@ import {
   memoryStore,
   saveMemoryStore,
   hasValidCoordinates,
+  normalizeShoeType,
+  normalizeServices,
+  normalizeAddons,
 } from '../config/db.js';
+import {
+  DEFAULT_SERVICES_OFFERED,
+  HARDWARE_PART_KEYS,
+  buildKioskHealthFields,
+  computeOverallHealth,
+  parsePartsHealth,
+  resolvePartsHealthMap,
+  normalizeServicesOffered,
+} from '../config/hardwareParts.js';
+import {
+  getKioskOwnerIds,
+  persistMachineState,
+  buildMachinePayload,
+  emitHealthAlerts,
+} from './machineController.js';
+import { broadcastMachineStatus } from '../services/socket.js';
 import { hashInviteToken } from './authController.js';
 import { sendBuyerInvitationEmail, getFrontendBaseUrl, getPrimaryLanIp } from '../services/emailService.js';
 
@@ -86,10 +105,9 @@ function formatAdminKiosk(k, owners, users, machineStatuses) {
     isActive: Boolean(k.is_active ?? 1),
     isPublic: Boolean(k.is_public ?? 1),
     operatingHours: k.operating_hours || '8:00 AM - 10:00 PM Daily',
-    servicesOffered: k.services_offered || 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+    servicesOffered: normalizeServicesOffered(k.services_offered),
     doorLocked: Boolean(ms?.door_locked ?? k.door_locked),
-    waterLevelPercent: ms?.water_level_pct ?? k.water_level_pct ?? 100,
-    soapLevelPercent: ms?.soap_level_pct ?? k.soap_level_pct ?? 100,
+    ...buildKioskHealthFields(k, ms),
     currentOrderId: ms?.current_order_id ?? k.current_order_id ?? null,
     currentActivity: ms?.current_activity || k.current_activity || 'Idle',
     lastHeartbeat: ms?.last_heartbeat || k.last_heartbeat || null,
@@ -189,23 +207,70 @@ export async function getAdminOverview(req, res) {
     const totalRevenue = completedTx.reduce((sum, t) => sum + Number(t.total_amount || 0), 0);
     const totalOrders = completedTx.length;
 
-    const serviceDistribution = {
-      sanitation: completedTx.filter((t) => String(t.service_tier || t.service_name).toLowerCase().includes('sanit')).length,
-      deodorize: completedTx.filter((t) => String(t.service_tier || t.service_name).toLowerCase().includes('deod')).length,
-      disinfection: completedTx.filter((t) => String(t.service_tier || t.service_name).toLowerCase().includes('disinf')).length,
-    };
+    // Cleaning lanes per order: Disinfectant only, Deodorizer only, or both (combo)
+    const serviceDistribution = { disinfectant: 0, deodorizer: 0, combo: 0, dryerAddon: 0 };
+    for (const t of completedTx) {
+      const ids = normalizeServices(t.services, t.service_tier, t.service_name).map((sv) => sv.id);
+      if (ids.includes('disinfectant') && ids.includes('deodorizer')) serviceDistribution.combo += 1;
+      else if (ids.includes('deodorizer')) serviceDistribution.deodorizer += 1;
+      else serviceDistribution.disinfectant += 1;
+      if (normalizeAddons(t.addons).length > 0) serviceDistribution.dryerAddon += 1;
+    }
 
-    const leatherCount = completedTx.filter((t) => String(t.shoe_type).toLowerCase().includes('leather')).length;
-    const sneakersCount = completedTx.length - leatherCount;
-    const categoryDistribution = {
-      leather: leatherCount,
-      sneakers: Math.max(0, sneakersCount),
-    };
+    // Orders per shoe type, keyed by the shoe type's display name (includes custom admin types)
+    const shoeTypes = [...(memoryStore.shoe_types || [])].sort(
+      (a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0)
+    );
+    const categoryDistribution = {};
+    const categoryRevenue = {};
+    shoeTypes.forEach((st) => {
+      categoryDistribution[st.name] = 0;
+      categoryRevenue[st.name] = 0;
+    });
+    for (const t of completedTx) {
+      const name = normalizeShoeType(t.shoe_type);
+      categoryDistribution[name] = (categoryDistribution[name] || 0) + 1;
+      categoryRevenue[name] = (categoryRevenue[name] || 0) + Number(t.total_amount || 0);
+    }
+    const categoryBreakdown = Object.keys(categoryDistribution).map((name) => {
+      const st = shoeTypes.find((item) => item.name === name);
+      return {
+        id: st?.id || name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        name,
+        count: categoryDistribution[name],
+        revenue: categoryRevenue[name],
+        imageUrl: st?.image_url || null,
+        isActive: st ? Boolean(st.is_active ?? 1) : false,
+      };
+    });
 
-    const validWater = formattedKiosks.map((k) => k.waterLevelPercent).filter(Number.isFinite);
-    const avgWater = validWater.length ? Math.round(validWater.reduce((a, b) => a + b, 0) / validWater.length) : 88;
-    const validSoap = formattedKiosks.map((k) => k.soapLevelPercent).filter(Number.isFinite);
-    const avgSoap = validSoap.length ? Math.round(validSoap.reduce((a, b) => a + b, 0) / validSoap.length) : 92;
+    // Cleaning cycles by 2-hour period (8am-10pm) for the overview bar chart
+    const periods = [8, 10, 12, 14, 16, 18, 20];
+    const hourLabel = (h) => `${h % 12 === 0 ? 12 : h % 12}${h < 12 ? 'am' : 'pm'}`;
+    const hourlyActivity = periods.map((startHour) => ({
+      label: hourLabel(startHour),
+      rangeLabel: `${hourLabel(startHour)} - ${hourLabel(startHour + 2)}`,
+      startHour,
+      endHour: startHour + 2,
+      orders: 0,
+      revenue: 0,
+    }));
+    for (const t of completedTx) {
+      const when = new Date(t.created_at || t.started_at || Date.now());
+      if (Number.isNaN(when.getTime())) continue;
+      const hour = when.getHours();
+      const idx = Math.min(periods.length - 1, Math.max(0, Math.floor((hour - 8) / 2)));
+      hourlyActivity[idx].orders += 1;
+      hourlyActivity[idx].revenue += Number(t.total_amount || 0);
+    }
+
+    const average = (values, fallback) => {
+      const valid = values.filter(Number.isFinite);
+      return valid.length ? Math.round(valid.reduce((a, b) => a + b, 0) / valid.length) : fallback;
+    };
+    const avgWater = average(formattedKiosks.map((k) => k.disinfectantLevelPercent), 88);
+    const avgSoap = average(formattedKiosks.map((k) => k.deodorizerLevelPercent), 92);
+    const fleetHealthPercent = average(formattedKiosks.map((k) => k.overallHealthPercent), 95);
 
     const uptimePct = formattedKiosks.length > 0
       ? Math.round(((statusBreakdown.online + statusBreakdown.busy) / formattedKiosks.length) * 100)
@@ -215,8 +280,10 @@ export async function getAdminOverview(req, res) {
       id: t.id,
       orderId: t.order_id,
       kioskId: t.kiosk_id,
-      serviceName: t.service_name || 'Sanitation',
-      shoeType: t.shoe_type || 'Other Shoes',
+      serviceName: normalizeServices(t.services, t.service_tier, t.service_name)
+        .map((sv) => sv.name)
+        .join(' + '),
+      shoeType: normalizeShoeType(t.shoe_type),
       amount: Number(t.total_amount || 0),
       paymentMethod: t.payment_method || 'coins',
       status: t.cleaning_status || 'completed',
@@ -247,7 +314,12 @@ export async function getAdminOverview(req, res) {
         uptimePct,
         serviceDistribution,
         categoryDistribution,
+        categoryBreakdown,
+        hourlyActivity,
+        fleetHealthPercent,
         fleetConsumables: {
+          disinfectantPercent: avgWater,
+          deodorizerPercent: avgSoap,
           waterPercent: avgWater,
           soapPercent: avgSoap,
         },
@@ -298,7 +370,7 @@ export async function createAdminKiosk(req, res) {
       isActive = true,
       isPublic = true,
       operatingHours = '8:00 AM - 10:00 PM Daily',
-      servicesOffered = 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+      servicesOffered = DEFAULT_SERVICES_OFFERED,
       buyerId = null,
     } = req.body;
 
@@ -781,7 +853,7 @@ export async function createAdminBuyer(req, res) {
           is_active: 1,
           is_public: 1,
           operating_hours: '8:00 AM - 10:00 PM Daily',
-          services_offered: 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+          services_offered: DEFAULT_SERVICES_OFFERED,
           door_locked: 0,
           water_level_pct: 100,
           soap_level_pct: 100,
@@ -1620,6 +1692,66 @@ export async function deleteInquiry(req, res) {
     });
   } catch (err) {
     console.error('[Admin] Error deleting inquiry:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+/**
+ * PATCH /api/admin/kiosks/:id/parts-health
+ * Body: { partsHealth: { [partKey]: percent } | [{ key, healthPercent }] } or { partKey, healthPercent }.
+ * Lets the Super Admin refill tanks or simulate part wear during demos; broadcasts machine:status.
+ */
+export async function updateAdminKioskPartsHealth(req, res) {
+  try {
+    const kioskId = req.params.id;
+    const body = req.body || {};
+    const incoming = parsePartsHealth(
+      body.partsHealth ?? (body.partKey ? { [body.partKey]: body.healthPercent } : null)
+    );
+    if (Object.keys(incoming).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Provide partsHealth with at least one of: ${HARDWARE_PART_KEYS.join(', ')}.`,
+      });
+    }
+
+    const { kiosks, machineStatuses } = await fetchAllDataForAdmin();
+    const kiosk = kiosks.find((k) => k.id === kioskId);
+    if (!kiosk) {
+      return res.status(404).json({ success: false, message: 'Kiosk not found.' });
+    }
+    const ms = machineStatuses.find((m) => m.kiosk_id === kioskId) || null;
+    const previousMap = resolvePartsHealthMap(kiosk, ms);
+    const partsMap = { ...previousMap, ...incoming };
+
+    const state = {
+      status: ms?.status || kiosk.status || 'online',
+      doorLocked: Boolean(ms?.door_locked ?? kiosk.door_locked),
+      waterLevelPercent: partsMap.disinfectantReservoir,
+      soapLevelPercent: partsMap.deodorizerReservoir,
+      currentOrderId: ms?.current_order_id ?? kiosk.current_order_id ?? null,
+      currentActivity: ms?.current_activity || kiosk.current_activity || 'Idle',
+      errorCode: ms?.error_code ?? null,
+      partsMap,
+      touchHeartbeat: false,
+    };
+    await persistMachineState(kioskId, state);
+
+    const ownerIds = await getKioskOwnerIds(kioskId);
+    const payload = buildMachinePayload(kioskId, state);
+    broadcastMachineStatus({ ...payload, name: kiosk.name }, ownerIds);
+    emitHealthAlerts(kioskId, previousMap, partsMap, ownerIds);
+
+    const fresh = await fetchAllDataForAdmin();
+    const updated = fresh.kiosks.find((k) => k.id === kioskId);
+    res.json({
+      success: true,
+      message: `Updated ${Object.keys(incoming).length} part reading(s) on ${kioskId}.`,
+      kiosk: formatAdminKiosk(updated, fresh.owners, fresh.users, fresh.machineStatuses),
+      overallHealthPercent: computeOverallHealth(payload.partsHealth),
+    });
+  } catch (err) {
+    console.error('[Admin] Error updating kiosk parts health:', err);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 }

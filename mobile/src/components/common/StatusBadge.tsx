@@ -32,6 +32,11 @@ export function StatusBadge({ status, type = 'payment', size = 'sm' }: StatusBad
       text = '#B91C1C';
       dot = '#EF4444';
       label = 'FAILED';
+    } else if (norm === 'cancelled') {
+      bg = '#F1F5F9';
+      text = '#475569';
+      dot = '#94A3B8';
+      label = 'CANCELLED';
     }
   } else if (type === 'cleaning') {
     if (norm === 'completed') {
@@ -44,7 +49,12 @@ export function StatusBadge({ status, type = 'payment', size = 'sm' }: StatusBad
       text = '#1D4ED8';
       dot = '#3B82F6';
       label = 'IN PROGRESS';
-    } else if (norm === 'cancelled' || norm === 'failed') {
+    } else if (norm === 'cancelled') {
+      bg = '#F1F5F9';
+      text = '#475569';
+      dot = '#94A3B8';
+      label = 'CANCELLED';
+    } else if (norm === 'failed') {
       bg = '#FEF2F2';
       text = '#B91C1C';
       dot = '#EF4444';

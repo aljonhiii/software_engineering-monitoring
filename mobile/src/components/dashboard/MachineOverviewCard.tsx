@@ -38,7 +38,7 @@ export function MachineOverviewCard({
       <View style={styles.telemetryContainer}>
         {/* Door Status */}
         <View style={styles.telemetryItem}>
-          <Text style={styles.telemetryLabel}>CHAMBER DOOR</Text>
+          <Text style={styles.telemetryLabel}>DOOR LATCH</Text>
           <View style={styles.doorStatusRow}>
             <View
               style={[
@@ -52,10 +52,10 @@ export function MachineOverviewCard({
           </View>
         </View>
 
-        {/* Clean Water */}
+        {/* Disinfectant Tank (Tank S) */}
         <View style={styles.telemetryItem}>
           <View style={styles.meterHeader}>
-            <Text style={styles.telemetryLabel}>CLEAN WATER</Text>
+            <Text style={styles.telemetryLabel}>DISINFECTANT TANK</Text>
             <Text style={styles.meterValue}>{waterLevelPercent}%</Text>
           </View>
           <View style={styles.progressBar}>
@@ -64,17 +64,17 @@ export function MachineOverviewCard({
                 styles.progressFill,
                 {
                   width: `${Math.min(100, Math.max(0, waterLevelPercent))}%`,
-                  backgroundColor: waterLevelPercent < 20 ? '#EF4444' : '#0284C7',
+                  backgroundColor: waterLevelPercent < 20 ? '#EF4444' : '#2563EB',
                 },
               ]}
             />
           </View>
         </View>
 
-        {/* Foam Detergent */}
+        {/* Deodorizer Tank (Tank D) */}
         <View style={styles.telemetryItem}>
           <View style={styles.meterHeader}>
-            <Text style={styles.telemetryLabel}>DETERGENT</Text>
+            <Text style={styles.telemetryLabel}>DEODORIZER TANK</Text>
             <Text style={styles.meterValue}>{soapLevelPercent}%</Text>
           </View>
           <View style={styles.progressBar}>
@@ -83,7 +83,7 @@ export function MachineOverviewCard({
                 styles.progressFill,
                 {
                   width: `${Math.min(100, Math.max(0, soapLevelPercent))}%`,
-                  backgroundColor: soapLevelPercent < 20 ? '#EF4444' : '#0D9488',
+                  backgroundColor: soapLevelPercent < 20 ? '#EF4444' : '#10B981',
                 },
               ]}
             />

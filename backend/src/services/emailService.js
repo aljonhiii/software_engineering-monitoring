@@ -329,3 +329,102 @@ ${expiresAt ? `This link expires on ${new Date(expiresAt).toLocaleDateString()}.
     };
   }
 }
+
+/**
+ * Censor the second half of an email's local part, e.g.
+ * maria.santos@gmail.com -> maria.******@gmail.com, aljon@gmail.com -> al***@gmail.com.
+ * Always reveals at least 1 character and masks at least 1 character.
+ */
+export function maskEmailHalf(email) {
+  const clean = String(email || '').trim();
+  const at = clean.lastIndexOf('@');
+  if (at <= 0) return clean ? '***' : '';
+  const local = clean.slice(0, at);
+  const domain = clean.slice(at);
+  const visible = Math.min(Math.max(1, Math.floor(local.length / 2)), Math.max(1, local.length - 1));
+  const hidden = Math.max(1, local.length - visible);
+  return `${local.slice(0, visible)}${'*'.repeat(hidden)}${domain}`;
+}
+
+function resolveFromAddress() {
+  const user = process.env.SMTP_USER ? String(process.env.SMTP_USER).trim() : '';
+  let from = process.env.SMTP_FROM || `"KixCleen Platform" <${user || 'noreply@kixcleen.com'}>`;
+  // Gmail only sends as the authenticated account, so ignore placeholder or foreign sender addresses.
+  if (user && user.endsWith('@gmail.com') && (from.includes('@kixcleen.com') || from.includes('your_email'))) {
+    from = `"KixCleen Platform" <${user}>`;
+  }
+  return from;
+}
+
+function buildPasswordResetHtml({ fullName, code, expiresMinutes }) {
+  const digits = String(code)
+    .split('')
+    .map(
+      (d) =>
+        `<td style="width:44px;height:56px;border:1px solid #CBD5E1;border-radius:10px;background:#F8FAFC;font-size:28px;font-weight:800;color:#0F172A;text-align:center;font-family:'Courier New',monospace;">${escapeHtml(d)}</td>`
+    )
+    .join('<td style="width:8px"></td>');
+
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1.0" /><title>Your KixCleen verification code</title></head>
+<body style="margin:0;padding:0;background:#F1F5F9;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F1F5F9;padding:32px 12px;">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:16px;overflow:hidden;">
+        <tr><td style="background:#0F172A;padding:22px 28px;">
+          <span style="font-size:20px;font-weight:800;color:#FFFFFF;letter-spacing:-0.3px;">Kix<span style="color:#38BDF8;">Cleen</span></span>
+          <span style="float:right;font-size:11px;font-weight:700;color:#94A3B8;text-transform:uppercase;letter-spacing:1px;line-height:28px;">Password reset</span>
+        </td></tr>
+        <tr><td style="padding:28px;">
+          <p style="margin:0 0 8px;font-size:16px;font-weight:700;">Hi ${escapeHtml(fullName || 'there')},</p>
+          <p style="margin:0 0 22px;font-size:14px;line-height:1.6;color:#475569;">We received a request to reset the password for your KixCleen owner account. Enter this 6-digit verification code in the app to continue:</p>
+          <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto 22px;"><tr>${digits}</tr></table>
+          <p style="margin:0 0 6px;font-size:13px;color:#475569;text-align:center;">This code expires in <strong>${escapeHtml(expiresMinutes)} minutes</strong>.</p>
+          <p style="margin:22px 0 0;padding-top:18px;border-top:1px solid #E2E8F0;font-size:12px;line-height:1.6;color:#94A3B8;">If you did not request a password reset, you can ignore this email. Your password stays the same, and never share this code with anyone.</p>
+        </td></tr>
+      </table>
+      <p style="margin:16px 0 0;font-size:11px;color:#94A3B8;">KixCleen Shoe Care Station Platform</p>
+    </td></tr>
+  </table>
+</body></html>`;
+}
+
+/**
+ * Email a 6-digit password reset code to an owner account's registered email address.
+ * @returns {Promise<{ sent: boolean, mode: 'smtp' | 'console_dev' | 'smtp_error', error?: string }>}
+ */
+export async function sendPasswordResetEmail({ to, fullName, code, expiresMinutes = 15 }) {
+  const cleanTo = String(to).trim();
+  const transporter = getTransporter();
+
+  if (!transporter) {
+    console.log('\n================================================================');
+    console.log('📧 [PASSWORD RESET - DEV / CONSOLE MODE]');
+    console.log('To:         ', cleanTo);
+    console.log('Code:       ', code, `(expires in ${expiresMinutes} minutes)`);
+    console.log('💡 Note:     Configure SMTP_USER and SMTP_PASS in backend/.env to send real emails.');
+    console.log('================================================================\n');
+    return { sent: false, mode: 'console_dev' };
+  }
+
+  try {
+    const info = await transporter.sendMail({
+      from: resolveFromAddress(),
+      to: cleanTo,
+      subject: `${code} is your KixCleen verification code`,
+      text: `Hi ${fullName || 'there'},
+
+We received a request to reset the password for your KixCleen owner account.
+
+Your 6-digit verification code is: ${code}
+
+This code expires in ${expiresMinutes} minutes. If you did not request a password reset, you can ignore this email.`,
+      html: buildPasswordResetHtml({ fullName, code, expiresMinutes }),
+    });
+    console.log(`[EmailService] Password reset code sent to ${maskEmailHalf(cleanTo)} (Message ID: ${info.messageId})`);
+    return { sent: true, mode: 'smtp' };
+  } catch (err) {
+    console.error(`[EmailService] Failed to send password reset email to ${maskEmailHalf(cleanTo)}:`, err.message);
+    return { sent: false, mode: 'smtp_error', error: err.message };
+  }
+}

@@ -8,7 +8,7 @@
  * - Cleats: Cyan / sky-blue outdoor performance turf shoe
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import Svg, {
   Path,
@@ -393,41 +393,63 @@ export function CleatsIllustration({ size = 120 }: ShoeProps) {
   );
 }
 
-const REAL_SHOE_IMAGES: Record<ShoeCategoryId, any> = {
+/** Bundled cutouts for the 4 approved shoe types (works fully offline). */
+const REAL_SHOE_IMAGES: Record<string, number> = {
   leather: require('../../assets/shoes/leather.png'),
-  other: require('../../assets/shoes/sneakers.png'),
+  canvas: require('../../assets/shoes/canvas.png'),
+  mesh: require('../../assets/shoes/mesh.png'),
+  synthetic: require('../../assets/shoes/synthetic.png'),
 };
+
+/** Map a Web Admin preset path like "/shoes/mesh.png" to its bundled image. */
+function bundledImageFor(categoryId: ShoeCategoryId, imageKey?: string, imageUrl?: string): number | null {
+  if (imageKey && REAL_SHOE_IMAGES[imageKey]) return REAL_SHOE_IMAGES[imageKey];
+  const preset = imageUrl?.match(/^\/shoes\/([a-z0-9_-]+)\.png$/i)?.[1]?.toLowerCase();
+  if (preset && REAL_SHOE_IMAGES[preset]) return REAL_SHOE_IMAGES[preset];
+  if (!imageUrl && REAL_SHOE_IMAGES[categoryId]) return REAL_SHOE_IMAGES[categoryId];
+  return null;
+}
+
+/** Remote (http/https) or uploaded (data URI) images set in the Web Admin. */
+function remoteImageFor(imageUrl?: string): string | null {
+  if (!imageUrl) return null;
+  return /^(https?:\/\/|data:image\/)/i.test(imageUrl) ? imageUrl : null;
+}
 
 /** Unified ShoeIllustration Renderer */
 export function ShoeIllustration({
   categoryId,
+  imageKey,
+  imageUrl,
   size = 120,
 }: {
   categoryId: ShoeCategoryId;
+  imageKey?: string;
+  imageUrl?: string;
   size?: number;
 }) {
-  const realImage = REAL_SHOE_IMAGES[categoryId];
-  if (realImage) {
-    const imgHeight = size * 0.72;
+  const [remoteFailed, setRemoteFailed] = useState(false);
+  const bundled = bundledImageFor(categoryId, imageKey, imageUrl);
+  const remote = bundled ? null : remoteImageFor(imageUrl);
+  const imgHeight = size * 0.72;
+
+  if (bundled || (remote && !remoteFailed)) {
     return (
       <View style={[styles.wrapper, { width: size, height: imgHeight }]}>
         <Image
-          source={realImage}
+          source={bundled ?? { uri: remote as string }}
           style={{ width: size, height: imgHeight * 0.86 }}
           resizeMode="contain"
+          onError={() => setRemoteFailed(true)}
+          accessibilityIgnoresInvertColors
         />
         <GroundShadow width={size * 0.85} height={8} />
       </View>
     );
   }
 
-  switch (categoryId) {
-    case 'leather':
-      return <LeatherIllustration size={size} />;
-    case 'other':
-    default:
-      return <SneakerIllustration size={size} />;
-  }
+  // Crisp vector fallback for new shoe types whose image is missing or failed to load
+  return <SneakerIllustration size={size} />;
 }
 
 const styles = StyleSheet.create({

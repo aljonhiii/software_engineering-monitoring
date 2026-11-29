@@ -1,15 +1,17 @@
 /**
- * StepProgress component showing the multi-stage shoe cleaning cycle.
+ * StepProgress component showing the cleaning cycle built from the customer's selections
+ * (e.g. Preparing → Disinfecting → Deodorizing → Spray Stopped → Warm-Air Drying).
  */
 
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { MachineState } from '../../types';
+import { CycleStage, MachineState } from '../../types';
 import { Colors, Typography, Spacing } from '../../constants';
 
 interface StepProgressProps {
   currentState: MachineState;
+  stages: CycleStage[];
 }
 
 interface StepItem {
@@ -18,25 +20,27 @@ interface StepItem {
   icon: keyof typeof Ionicons.glyphMap;
 }
 
-const STEPS: StepItem[] = [
-  { key: 'preparing', label: 'Preparation', icon: 'settings-outline' },
-  { key: 'cleaning', label: 'Sanitize / Disinfect', icon: 'shield-checkmark-outline' },
-  { key: 'rinsing', label: 'Deodorizing', icon: 'leaf-outline' },
-  { key: 'drying', label: 'UV Light & Dryer', icon: 'sunny-outline' },
-];
+const STAGE_ICONS: Partial<Record<MachineState, keyof typeof Ionicons.glyphMap>> = {
+  preparing: 'lock-closed-outline',
+  disinfecting: 'shield-checkmark-outline',
+  deodorizing: 'leaf-outline',
+  clearance: 'pause-circle-outline',
+  drying: 'thermometer-outline',
+};
 
-export function StepProgress({ currentState }: StepProgressProps) {
+export function StepProgress({ currentState, stages }: StepProgressProps) {
+  const STEPS: StepItem[] = stages.map((stage) => ({
+    key: stage.state,
+    label: stage.label,
+    icon: STAGE_ICONS[stage.state] ?? 'ellipse-outline',
+  }));
+
   const getStepStatus = (stepKey: MachineState) => {
-    const order: MachineState[] = ['idle', 'preparing', 'cleaning', 'rinsing', 'drying', 'completed'];
-    const currentIndex = order.indexOf(currentState);
-    const stepIndex = order.indexOf(stepKey);
-
-    if (currentState === 'completed' || currentIndex > stepIndex) {
-      return 'completed';
-    }
-    if (currentIndex === stepIndex) {
-      return 'active';
-    }
+    if (currentState === 'completed') return 'completed';
+    const currentIndex = STEPS.findIndex((s) => s.key === currentState);
+    const stepIndex = STEPS.findIndex((s) => s.key === stepKey);
+    if (currentIndex > stepIndex) return 'completed';
+    if (currentIndex === stepIndex) return 'active';
     return 'pending';
   };
 

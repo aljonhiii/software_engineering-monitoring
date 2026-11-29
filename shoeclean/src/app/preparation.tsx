@@ -20,6 +20,7 @@ import {
   Spacing,
   BorderRadius,
   Shadows,
+  describeServices,
 } from '../constants';
 import { useOrder } from '../store/orderStore';
 import { PrimaryButton, Card, ScreenHeader } from '../components/common';
@@ -38,7 +39,7 @@ export default function PreparationScreen() {
     sendKioskHeartbeat({
       doorLocked: false,
       currentOrderId: state.orderId,
-      currentActivity: `Customer loading footwear for Order #${state.orderId}`,
+      currentActivity: `Customer hanging shoes for Order #${state.orderId}`,
     });
   }, [state.orderId]);
 
@@ -46,7 +47,7 @@ export default function PreparationScreen() {
     sendKioskHeartbeat({
       doorLocked: true,
       currentOrderId: state.orderId,
-      currentActivity: `Chamber sealed & locked for Order #${state.orderId}`,
+      currentActivity: `Door latch locked for Order #${state.orderId}`,
       status: 'busy',
     });
     router.replace('/progress');
@@ -64,7 +65,7 @@ export default function PreparationScreen() {
         <View style={[styles.contentContainer, { maxWidth: contentMaxWidth }]}>
           <ScreenHeader
             title="PREPARE YOUR SHOES"
-            subtitle="Follow these simple steps to load your footwear safely into the cleaning chamber"
+            subtitle="Follow these simple steps to hang your pair safely inside the Shoe Care Station"
           />
 
           {/* Illustrated Steps Card */}
@@ -74,9 +75,9 @@ export default function PreparationScreen() {
                 <Text style={styles.stepNumberText}>1</Text>
               </View>
               <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Open the Chamber Door</Text>
+                <Text style={styles.stepTitle}>Open the Acrylic Door</Text>
                 <Text style={styles.stepDesc}>
-                  Pull the illuminated chamber handle open. The interior LED light will turn on.
+                  Pull the handle to open the transparent acrylic chamber door.
                 </Text>
               </View>
             </View>
@@ -88,9 +89,9 @@ export default function PreparationScreen() {
                 <Text style={styles.stepNumberText}>2</Text>
               </View>
               <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Position Both Shoes</Text>
+                <Text style={styles.stepTitle}>Hang Both Shoes on the Hooks</Text>
                 <Text style={styles.stepDesc}>
-                  Place shoes soles-down firmly onto the rotating brush support base.
+                  Hang each shoe vertically on its hook with the opening facing up, directly under the mist nozzles and warm-air outlets.
                 </Text>
               </View>
             </View>
@@ -104,7 +105,7 @@ export default function PreparationScreen() {
               <View style={styles.stepContent}>
                 <Text style={styles.stepTitle}>Tuck In Loose Laces</Text>
                 <Text style={styles.stepDesc}>
-                  Tie or tuck shoe laces inside the shoe opening to prevent entanglement.
+                  Tuck loose laces inside the shoes so the opening stays clear for the mist and air.
                 </Text>
               </View>
             </View>
@@ -116,9 +117,9 @@ export default function PreparationScreen() {
                 <Text style={styles.stepNumberText}>4</Text>
               </View>
               <View style={styles.stepContent}>
-                <Text style={styles.stepTitle}>Firmly Close Chamber Door</Text>
+                <Text style={styles.stepTitle}>Close the Door Firmly</Text>
                 <Text style={styles.stepDesc}>
-                  Push the door until you hear a click. The magnetic safety lock will activate.
+                  Push the door until it clicks. The electronic safety latch locks it for the whole treatment.
                 </Text>
               </View>
             </View>
@@ -149,7 +150,7 @@ export default function PreparationScreen() {
                 size={22}
                 color={doorChecked ? Colors.primary : Colors.textSecondary}
               />
-              <Text style={styles.checkCardText}>Chamber door closed firmly</Text>
+              <Text style={styles.checkCardText}>Shoes on hooks, door closed</Text>
             </TouchableOpacity>
           </View>
 
@@ -162,7 +163,8 @@ export default function PreparationScreen() {
               style={styles.readyButton}
             />
             <Text style={styles.readyHint}>
-              Pressing will lock the chamber door and initiate the {state.selectedService?.name || 'Cleaning'} cycle
+              Pressing locks the door latch and starts the {describeServices(state.selectedServices)}
+              {state.selectedAddons.length > 0 ? ' + Dryer' : ''} cycle
             </Text>
           </View>
         </View>

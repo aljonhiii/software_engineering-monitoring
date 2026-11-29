@@ -1,10 +1,10 @@
 /**
  * Step 2: Shoe Type Selection Screen
- * Customer chooses their shoe category to customize the cleaning cycle.
- * Clean, uncluttered layout with 2-to-3 column grid of elevated white cards.
+ * Customer chooses their shoe type. Types come from the Web Admin (GET /public/shoe-types)
+ * with an instant offline fallback to the 4 approved types, shown in a 2-column grid.
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -21,8 +21,9 @@ import {
   Spacing,
   BorderRadius,
   Shadows,
-  SHOE_CATEGORIES,
+  SHOE_BASE_PRICE,
 } from '../constants';
+import { fetchShoeTypes, getCachedShoeTypes } from '../services';
 import { useOrder } from '../store/orderStore';
 import { ShoeCategoryCard } from '../components/shoes';
 import { PrimaryButton, ErrorBanner, ScreenHeader } from '../components/common';
@@ -42,6 +43,25 @@ export default function ShoeTypeScreen() {
     state.selectedShoeCategory
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [shoeTypes, setShoeTypes] = useState<ShoeCategory[]>(getCachedShoeTypes);
+
+  // Refresh on every visit so shoe types added or disabled in the Web Admin show up.
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      fetchShoeTypes().then((list) => {
+        if (!active) return;
+        setShoeTypes(list);
+        // Drop a selection whose shoe type was disabled in the meantime.
+        setSelectedCategory((current) =>
+          current && !list.some((c) => c.id === current.id) ? null : current
+        );
+      });
+      return () => {
+        active = false;
+      };
+    }, [])
+  );
 
   const handleSelect = (category: ShoeCategory) => {
     setSelectedCategory(category);
@@ -102,7 +122,7 @@ export default function ShoeTypeScreen() {
         <View style={[styles.contentContainer, { maxWidth: contentMaxWidth }]}>
           <ScreenHeader
             title="WHAT TYPE OF SHOES DO YOU WANT TO CLEAN?"
-            subtitle="Our automated chambers adjust water pressure, foam concentration, and brush stiffness based on your footwear material"
+            subtitle="Both shoes hang on hooks while a brushless fine mist treats the inside, with optional warm-air drying"
           />
 
           {errorMessage && (
@@ -112,14 +132,14 @@ export default function ShoeTypeScreen() {
             />
           )}
 
-          {/* Shoe Categories Grid (2 Main Categories) */}
+          {/* Shoe Types Grid (2 x N) */}
           <View
             style={[
               styles.grid,
               isTwoCols && styles.gridTwoCols,
             ]}
           >
-            {SHOE_CATEGORIES.map((category) => (
+            {shoeTypes.map((category) => (
               <View
                 key={category.id}
                 style={[
@@ -131,7 +151,7 @@ export default function ShoeTypeScreen() {
                   category={category}
                   isSelected={selectedCategory?.id === category.id}
                   onSelect={handleSelect}
-                  basePrice={30}
+                  basePrice={SHOE_BASE_PRICE}
                 />
               </View>
             ))}
@@ -234,16 +254,17 @@ const styles = StyleSheet.create({
   },
   gridTwoCols: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'stretch',
-    gap: Spacing.md,
+    rowGap: Spacing.md,
+    columnGap: 0,
   },
   cardWrapper: {
     width: '100%',
   },
   cardWrapperTwo: {
-    flex: 1,
-    maxWidth: '49%',
+    width: '48%',
   },
   bottomBar: {
     position: 'absolute',

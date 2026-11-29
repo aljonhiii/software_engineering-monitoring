@@ -12,7 +12,7 @@ import {
   PaymentStatus,
   MachineStatus,
 } from '../types';
-import { calculateTotal } from '../constants';
+import { calculateTotal, sortServicesForCycle } from '../constants';
 import { generateId } from '../utils';
 import { getIdleStatus } from '../services';
 
@@ -21,7 +21,8 @@ import { getIdleStatus } from '../services';
 interface OrderState {
   orderId: string;
   selectedShoeCategory: ShoeCategory | null;
-  selectedService: CleaningService | null;
+  /** One or both cleaning lanes (Disinfectant and/or Deodorizer) */
+  selectedServices: CleaningService[];
   selectedAddons: ServiceAddon[];
   totalPrice: number;
   paymentMethod: PaymentMethod | null;
@@ -35,7 +36,7 @@ interface OrderState {
 const initialState: OrderState = {
   orderId: generateId(),
   selectedShoeCategory: null,
-  selectedService: null,
+  selectedServices: [],
   selectedAddons: [],
   totalPrice: 0,
   paymentMethod: null,
@@ -50,7 +51,7 @@ const initialState: OrderState = {
 
 type OrderAction =
   | { type: 'SELECT_SHOE_CATEGORY'; category: ShoeCategory }
-  | { type: 'SELECT_SERVICE'; service: CleaningService }
+  | { type: 'TOGGLE_SERVICE'; service: CleaningService }
   | { type: 'TOGGLE_ADDON'; addon: ServiceAddon }
   | { type: 'SET_PAYMENT_METHOD'; method: PaymentMethod }
   | { type: 'SET_PAYMENT_STATUS'; status: PaymentStatus; transactionId?: string }
@@ -58,7 +59,8 @@ type OrderAction =
   | { type: 'SET_CLEANING_COMPLETE' }
   | { type: 'SET_ERROR'; message: string }
   | { type: 'CLEAR_ERROR' }
-  | { type: 'RESET_SESSION' };
+  | { type: 'RESET_SESSION' }
+  | { type: 'NEW_ORDER_ID' };
 
 // ─── Reducer ────────────────────────────────────────────────────────
 
@@ -71,17 +73,31 @@ function orderReducer(state: OrderState, action: OrderAction): OrderState {
         error: null,
       };
 
-    case 'SELECT_SERVICE': {
-      const totalPrice = calculateTotal(action.service, state.selectedAddons);
-      return { ...state, selectedService: action.service, totalPrice, error: null };
+    case 'TOGGLE_SERVICE': {
+      const exists = state.selectedServices.some((s) => s.id === action.service.id);
+      const selectedServices = sortServicesForCycle(
+        exists
+          ? state.selectedServices.filter((s) => s.id !== action.service.id)
+          : [...state.selectedServices, action.service]
+      );
+      // The Dryer only runs after a cleaning lane, so it is cleared when none is left.
+      if (selectedServices.length === 0) {
+        return { ...state, selectedServices, selectedAddons: [], totalPrice: 0, error: null };
+      }
+      const totalPrice = calculateTotal(selectedServices, state.selectedAddons);
+      return { ...state, selectedServices, totalPrice, error: null };
     }
 
     case 'TOGGLE_ADDON': {
       const exists = state.selectedAddons.some((a) => a.id === action.addon.id);
+      // Add-ons need at least one cleaning type first; removing one is always allowed.
+      if (!exists && state.selectedServices.length === 0) {
+        return state;
+      }
       const selectedAddons = exists
         ? state.selectedAddons.filter((a) => a.id !== action.addon.id)
         : [...state.selectedAddons, action.addon];
-      const totalPrice = calculateTotal(state.selectedService, selectedAddons);
+      const totalPrice = calculateTotal(state.selectedServices, selectedAddons);
       return { ...state, selectedAddons, totalPrice };
     }
 
@@ -110,6 +126,16 @@ function orderReducer(state: OrderState, action: OrderAction): OrderState {
 
     case 'RESET_SESSION':
       return { ...initialState, orderId: generateId() };
+
+    // Keep the customer's selections but start a new order number (the old one was cancelled)
+    case 'NEW_ORDER_ID':
+      return {
+        ...state,
+        orderId: generateId(),
+        paymentStatus: 'pending',
+        transactionId: null,
+        error: null,
+      };
 
     default:
       return state;

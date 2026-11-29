@@ -51,15 +51,15 @@ const SEED_NOTIFICATIONS: NotificationItem[] = [
   {
     id: 'notif-seed-1',
     title: 'Order Paid & Verified',
-    message: 'Order #KIX-20261109-1001 paid ₱150.00 via GCASH for Deep Clean.',
+    message: 'Order #KIX-20261109-1001 paid ₱60.00 via GCASH for Disinfectant + Deodorizer + Dryer.',
     timestamp: '15m ago',
     type: 'order',
     isRead: false,
   },
   {
     id: 'notif-seed-2',
-    title: 'Water Tank Check',
-    message: 'Kiosk 01 clean water level is at 78%. Operating normally.',
+    title: 'Disinfectant Tank Check',
+    message: 'Kiosk 01 Disinfectant Solution Tank is at 78%. Operating normally.',
     timestamp: '1h ago',
     type: 'telemetry',
     isRead: false,
@@ -250,21 +250,48 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     [router]
   );
 
+  // Which low-tank / critical-part conditions were already announced, so a heartbeat every
+  // second does not repeat the same alert. Cleared when the reading recovers.
+  const announcedRef = useRef<Record<string, boolean>>({});
+
   // Real-time socket listeners
   useEffect(() => {
     if (!socket) return;
+
+    const announceOnce = (key: string, isActive: boolean, notify: () => void) => {
+      if (isActive && !announcedRef.current[key]) {
+        announcedRef.current[key] = true;
+        notify();
+      } else if (!isActive && announcedRef.current[key]) {
+        delete announcedRef.current[key];
+      }
+    };
 
     const handleNewTransaction = (tx: any) => {
       if (!notifyOrdersRef.current) return;
       const orderId = tx.order_id || tx.orderId || 'NEW';
       const amount = tx.total_amount || tx.totalAmount || 0;
-      const method = (tx.payment_method || tx.paymentMethod || 'CASH').toUpperCase();
+      const rawMethod = String(tx.payment_method || tx.paymentMethod || 'cash').toLowerCase();
+      const method = rawMethod === 'cash' || rawMethod === 'coins' ? 'COIN SLOT' : rawMethod.toUpperCase();
       const kioskName = tx.kiosk_name || tx.kioskName || tx.kiosk_id || tx.kioskId;
       const kioskText = kioskName ? ` at ${kioskName}` : '';
+      const paymentStatus = String(tx.payment_status || tx.paymentStatus || 'paid').toLowerCase();
+
+      if (paymentStatus === 'cancelled') {
+        addNotification({
+          title: 'Order Cancelled',
+          message: `Order #${orderId} was cancelled before payment${kioskText}. No charge was collected.`,
+          type: 'order',
+        });
+        return;
+      }
 
       addNotification({
-        title: 'New Verified Order',
-        message: `Order #${orderId} paid ₱${amount} via ${method}${kioskText}.`,
+        title: paymentStatus === 'paid' ? 'New Verified Order' : 'New Order (Awaiting Payment)',
+        message:
+          paymentStatus === 'paid'
+            ? `Order #${orderId} paid ₱${amount} via ${method}${kioskText}.`
+            : `Order #${orderId} for ₱${amount} is ${paymentStatus}${kioskText}.`,
         type: 'order',
       });
     };
@@ -286,24 +313,44 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const handleMachineStatus = (data: any) => {
       const kiosk = data.kiosk || data;
       if (!kiosk) return;
-      const name = kiosk.name || kiosk.id || 'Kiosk';
-      const water = kiosk.water_level ?? kiosk.waterLevel;
-      const soap = kiosk.soap_level ?? kiosk.soapLevel;
+      const id = kiosk.id || kiosk.kiosk_id || 'kiosk';
+      const name = kiosk.name || id;
+      const disinfectant =
+        kiosk.disinfectantLevelPercent ?? kiosk.waterLevelPercent ?? kiosk.water_level_pct;
+      const deodorizer =
+        kiosk.deodorizerLevelPercent ?? kiosk.soapLevelPercent ?? kiosk.soap_level_pct;
 
-      if (notifyRefillsRef.current && typeof water === 'number' && water <= 20) {
-        addNotification({
-          title: 'Water Tank Low Alert',
-          message: `${name} clean water level is at ${water}%. Refill recommended soon.`,
-          type: 'telemetry',
-        });
+      if (notifyRefillsRef.current && typeof disinfectant === 'number') {
+        announceOnce(`${id}:tankS`, disinfectant <= 20, () =>
+          addNotification({
+            title: 'Disinfectant Tank Low',
+            message: `${name} Disinfectant Solution Tank (Tank S) is at ${disinfectant}%. Refill soon.`,
+            type: 'telemetry',
+          })
+        );
       }
 
-      if (notifyRefillsRef.current && typeof soap === 'number' && soap <= 20) {
-        addNotification({
-          title: 'Soap Level Low Alert',
-          message: `${name} detergent level is at ${soap}%. Refill recommended soon.`,
-          type: 'telemetry',
-        });
+      if (notifyRefillsRef.current && typeof deodorizer === 'number') {
+        announceOnce(`${id}:tankD`, deodorizer <= 20, () =>
+          addNotification({
+            title: 'Deodorizer Tank Low',
+            message: `${name} Deodorizer Solution Tank (Tank D) is at ${deodorizer}%. Refill soon.`,
+            type: 'telemetry',
+          })
+        );
+      }
+
+      if (notifyMachineAlertsRef.current && Array.isArray(kiosk.partsHealth)) {
+        for (const part of kiosk.partsHealth) {
+          if (!part || part.category === 'consumables' || typeof part.healthPercent !== 'number') continue;
+          announceOnce(`${id}:${part.key}`, part.healthPercent < 50, () =>
+            addNotification({
+              title: 'Critical Hardware Part',
+              message: `${name}: ${part.name} health is at ${Math.round(part.healthPercent)}%. Inspect or replace it.`,
+              type: 'telemetry',
+            })
+          );
+        }
       }
 
       if (
@@ -320,6 +367,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     const handleSystemAlert = (alert: any) => {
       if (!notifyMachineAlertsRef.current) return;
+      // Part and tank alerts are already raised from machine:status above
+      if (alert?.partKey) return;
       addNotification({
         title: alert.title || 'System Alert',
         message: alert.message || alert.body || 'Alert reported by machine.',

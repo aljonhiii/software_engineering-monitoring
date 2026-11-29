@@ -14,21 +14,37 @@ interface AddonCardProps {
   addon: ServiceAddon;
   isSelected: boolean;
   onToggle: (addon: ServiceAddon) => void;
+  /** Locked until a cleaning type is chosen */
+  disabled?: boolean;
+  lockHint?: string;
 }
 
-export function AddonCard({ addon, isSelected, onToggle }: AddonCardProps) {
+export function AddonCard({ addon, isSelected, onToggle, disabled = false, lockHint }: AddonCardProps) {
   return (
     <TouchableOpacity
       style={[
         styles.container,
         isSelected && styles.containerSelected,
+        disabled && styles.containerDisabled,
       ]}
-      onPress={() => onToggle(addon)}
-      activeOpacity={0.85}
+      onPress={() => {
+        if (!disabled) onToggle(addon);
+      }}
+      activeOpacity={disabled ? 1 : 0.85}
+      disabled={disabled}
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: isSelected, disabled }}
+      accessibilityHint={disabled ? lockHint : undefined}
     >
       <View style={styles.textContainer}>
         <Text style={styles.name}>{addon.name}</Text>
         <Text style={styles.description}>{addon.description}</Text>
+        {disabled && lockHint ? (
+          <View style={styles.lockRow}>
+            <Ionicons name="lock-closed" size={13} color="#B45309" />
+            <Text style={styles.lockText}>{lockHint}</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.rightSection}>
@@ -59,6 +75,23 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
     minHeight: 74,
     ...Shadows.small,
+  },
+  containerDisabled: {
+    opacity: 0.55,
+    backgroundColor: '#F8FAFC',
+    borderStyle: 'dashed',
+  },
+  lockRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 6,
+  },
+  lockText: {
+    fontSize: 12,
+    fontWeight: Typography.semiBold,
+    color: '#B45309',
+    flexShrink: 1,
   },
   containerSelected: {
     borderColor: Colors.primary,

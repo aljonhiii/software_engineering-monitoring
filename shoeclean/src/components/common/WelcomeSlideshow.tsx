@@ -3,7 +3,7 @@
  *
  * Implements 3 purposeful onboarding screens:
  * 1. Welcome to KixCleen (Automated Vendo Introduction)
- * 2. Simple Steps, Cleaner Shoes (Shoe & Service Selection + Chamber Scrubbing)
+ * 2. Simple Steps, Fresher Shoes (Shoe & Service Selection + hanging the pair in the chamber)
  * 3. Touchless & Ready to Wear (Payment & Clean Pickup)
  *
  * Designed with enlarged realistic kiosk machine vector illustrations,
@@ -36,21 +36,21 @@ const SLIDES: SlideData[] = [
     step: 1,
     title: 'Welcome to KixCleen',
     description:
-      'Automated self-service shoe cleaning kiosk. Fast, affordable, and professional footwear restoration in under 3 minutes.',
+      'Self-service Shoe Care Station. Brushless fine-mist Disinfectant and Deodorizer treat the inside of both shoes at once.',
   },
   {
     id: 2,
     step: 2,
-    title: 'Simple Steps, Cleaner Shoes',
+    title: 'Simple Steps, Fresher Shoes',
     description:
-      'Select your shoe type, customize your cleaning cycle, and place your pair into the illuminated chamber for deep scrubbing.',
+      'Pick your shoe type and one or both cleaning mists, then hang your pair on the two hooks inside the clear acrylic chamber.',
   },
   {
     id: 3,
     step: 3,
     title: 'Touchless & Ready to Wear',
     description:
-      'Pay conveniently via GCash, Maya, or cash slot. When finished, the chamber unlocks with shoes dry, sanitized, and ready to walk.',
+      'Pay with coins or scan a QR code (GCash, Maya, QR Ph). When the cycle ends, the door latch unlocks and your pair is ready.',
   },
 ];
 

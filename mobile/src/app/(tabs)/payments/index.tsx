@@ -94,7 +94,7 @@ export default function PaymentsScreen() {
             </View>
 
             <View style={[styles.breakdownItem, { borderBottomWidth: 0 }]}>
-              <Text style={styles.breakdownLabel}>Cash Deposits</Text>
+              <Text style={styles.breakdownLabel}>Coin Slot</Text>
               <Text style={styles.breakdownVal}>
                 {formatCurrency(summary?.methodsSummary.cash.amount)}
               </Text>
@@ -159,14 +159,14 @@ export default function PaymentsScreen() {
             </View>
           </View>
 
-          {/* Cash */}
+          {/* Coin Slot (the kiosk has no paper bill acceptor) */}
           <View style={styles.methodCardRow}>
             <View style={styles.methodLeftCol}>
               <View style={[styles.methodIconBox, { backgroundColor: '#FEF3C7' }]}>
                 <Ionicons name="cash-outline" size={18} color="#D97706" />
               </View>
               <View>
-                <Text style={styles.methodName}>Cash / Coins</Text>
+                <Text style={styles.methodName}>Coin Slot</Text>
                 <Text style={styles.methodSub}>
                   {summary?.methodsSummary.cash.count ?? 0} transactions processed
                 </Text>
@@ -193,7 +193,7 @@ export default function PaymentsScreen() {
                 <Text style={styles.paymentMethodTag}>{p.paymentMethod.toUpperCase()}</Text>
               </View>
               <Text style={styles.paymentRef}>
-                Ref: {p.paymentRef || 'Cash Deposit'}
+                Ref: {p.paymentRef || 'Coin Slot'}
               </Text>
               <Text style={styles.paymentDate}>{formatDate(p.createdAt)}</Text>
             </View>

@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { Colors, Spacing, BorderRadius, Shadows } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
 import { PrimaryButton } from '../../components/common/PrimaryButton';
@@ -19,6 +20,7 @@ import { KixCleenLogo } from '../../components/common/KixCleenLogo';
 
 export default function LoginScreen() {
   const { login, isLoading } = useAuth();
+  const router = useRouter();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -99,7 +101,15 @@ export default function LoginScreen() {
             {/* Password Input */}
             <View style={styles.inputGroup}>
               <View style={styles.labelRow}>
-                <Text style={styles.inputLabel}>PASSWORD</Text>
+                <Text style={[styles.inputLabel, styles.inputLabelInline]}>PASSWORD</Text>
+                <TouchableOpacity
+                  onPress={() => router.push('/(auth)/forgot-password')}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  activeOpacity={0.7}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.forgotLink}>Forgot password?</Text>
+                </TouchableOpacity>
               </View>
               <View style={styles.inputWrap}>
                 <Ionicons name="lock-closed-outline" size={18} color={Colors.textMuted} />
@@ -245,6 +255,14 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     letterSpacing: 0.5,
     marginBottom: 6,
+  },
+  inputLabelInline: {
+    marginBottom: 0,
+  },
+  forgotLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary,
   },
   inputWrap: {
     flexDirection: 'row',

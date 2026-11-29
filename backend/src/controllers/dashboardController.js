@@ -3,8 +3,10 @@ import {
   memoryStore,
   normalizeShoeType,
   normalizeServiceName,
+  normalizeServices,
   getAuthorizedKioskIdsForUser,
 } from '../config/db.js';
+import { buildKioskHealthFields } from '../config/hardwareParts.js';
 
 export async function getDashboardStats(req, res) {
   try {
@@ -86,7 +88,8 @@ export async function getDashboardStats(req, res) {
       kioskId: t.kiosk_id,
       kioskName: kioskNameMap[t.kiosk_id] || t.kiosk_id,
       shoeType: normalizeShoeType(t.shoe_type),
-      serviceName: normalizeServiceName(t.service_name, t.service_tier),
+      serviceName: normalizeServiceName(t.service_name, t.service_tier, t.services),
+      services: normalizeServices(t.services, t.service_tier, t.service_name),
       totalAmount: Number(t.total_amount),
       paymentMethod: t.payment_method,
       paymentStatus: t.payment_status,
@@ -101,11 +104,20 @@ export async function getDashboardStats(req, res) {
       const matchedKiosk = allOwnerKiosks.find((k) => k.id === t.kiosk_id);
       return {
         id: `act-${t.id}`,
-        type: t.cleaning_status === 'completed' ? 'cleaning_completed' : 'payment_received',
+        type:
+          t.cleaning_status === 'completed'
+            ? 'cleaning_completed'
+            : t.payment_status === 'cancelled'
+            ? 'order_cancelled'
+            : 'payment_received',
         title:
           t.cleaning_status === 'completed'
             ? `Cycle Completed: Order #${t.order_id}`
-            : `Payment Received (₱${Number(t.total_amount).toFixed(2)}) via ${t.payment_method.toUpperCase()}`,
+            : t.payment_status === 'cancelled'
+            ? `Order Cancelled: #${t.order_id}`
+            : `Payment Received (₱${Number(t.total_amount).toFixed(2)}) via ${
+                t.payment_method === 'cash' ? 'COIN SLOT' : String(t.payment_method || '').toUpperCase()
+              }`,
         time: t.completed_at || t.created_at,
         kioskName: matchedKiosk?.name || t.kiosk_id,
       };
@@ -126,6 +138,9 @@ export async function getDashboardStats(req, res) {
       status: k.status || 'online',
       waterLevelPercent: k.water_level_pct ?? 100,
       soapLevelPercent: k.soap_level_pct ?? 100,
+      disinfectantLevelPercent: k.water_level_pct ?? 100,
+      deodorizerLevelPercent: k.soap_level_pct ?? 100,
+      overallHealthPercent: buildKioskHealthFields(k).overallHealthPercent,
       doorLocked: Boolean(k.door_locked),
       currentActivity: k.current_activity || 'Idle',
     }));
@@ -151,6 +166,9 @@ export async function getDashboardStats(req, res) {
         doorLocked: primaryKiosk ? Boolean(primaryKiosk.door_locked) : false,
         waterLevelPercent: primaryKiosk ? primaryKiosk.water_level_pct : 0,
         soapLevelPercent: primaryKiosk ? primaryKiosk.soap_level_pct : 0,
+        disinfectantLevelPercent: primaryKiosk ? primaryKiosk.water_level_pct : 0,
+        deodorizerLevelPercent: primaryKiosk ? primaryKiosk.soap_level_pct : 0,
+        overallHealthPercent: primaryKiosk ? buildKioskHealthFields(primaryKiosk).overallHealthPercent : 0,
         lastHeartbeat: primaryKiosk ? primaryKiosk.last_heartbeat : null,
         recentTransactions,
         activities: activities.slice(0, 6),

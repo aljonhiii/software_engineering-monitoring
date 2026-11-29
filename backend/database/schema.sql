@@ -16,6 +16,9 @@ CREATE TABLE IF NOT EXISTS users (
     account_status ENUM('invited', 'active', 'deactivated') NOT NULL DEFAULT 'active',
     invite_token_hash VARCHAR(255) NULL,
     invite_expires_at TIMESTAMP NULL,
+    reset_code_hash VARCHAR(255) NULL,
+    reset_code_expires_at TIMESTAMP NULL,
+    onboarding_completed BOOLEAN DEFAULT FALSE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_users_role_active (role, is_active),
@@ -35,10 +38,11 @@ CREATE TABLE IF NOT EXISTS kiosks (
     is_active BOOLEAN DEFAULT TRUE,
     is_public BOOLEAN DEFAULT TRUE,
     operating_hours VARCHAR(120) DEFAULT '8:00 AM - 10:00 PM Daily',
-    services_offered VARCHAR(255) DEFAULT 'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer',
+    services_offered VARCHAR(255) DEFAULT 'Disinfectant, Deodorizer, Warm-Air Dryer',
     door_locked BOOLEAN DEFAULT FALSE,
     water_level_pct INT DEFAULT 100,
     soap_level_pct INT DEFAULT 100,
+    parts_health JSON NULL,
     current_order_id VARCHAR(50) NULL,
     current_activity VARCHAR(100) DEFAULT 'Idle',
     last_heartbeat TIMESTAMP NULL,
@@ -70,6 +74,7 @@ CREATE TABLE IF NOT EXISTS machine_status (
     door_locked BOOLEAN DEFAULT FALSE,
     water_level_pct INT DEFAULT 100,
     soap_level_pct INT DEFAULT 100,
+    parts_health JSON NULL,
     current_order_id VARCHAR(50) NULL,
     current_activity VARCHAR(100) DEFAULT 'Idle',
     error_code VARCHAR(50) NULL,
@@ -87,12 +92,13 @@ CREATE TABLE IF NOT EXISTS transactions (
     shoe_type VARCHAR(50) NOT NULL,
     service_tier VARCHAR(50) NOT NULL,
     service_name VARCHAR(100) NOT NULL,
+    services JSON NULL, -- [{ id: 'disinfectant' | 'deodorizer', name, price }]
     addons JSON NULL,
     base_price DECIMAL(10,2) NOT NULL,
     addons_price DECIMAL(10,2) DEFAULT 0.00,
     total_amount DECIMAL(10,2) NOT NULL,
-    payment_method VARCHAR(30) NOT NULL, -- 'cash', 'gcash', 'maya'
-    payment_status ENUM('pending', 'paid', 'failed', 'refunded') DEFAULT 'pending',
+    payment_method VARCHAR(30) NOT NULL, -- 'cash' (coin slot), 'gcash', 'maya'
+    payment_status ENUM('pending', 'paid', 'failed', 'refunded', 'cancelled') DEFAULT 'pending',
     payment_ref VARCHAR(100) NULL,
     cleaning_status ENUM('pending', 'in_progress', 'completed', 'failed', 'cancelled') DEFAULT 'pending',
     started_at TIMESTAMP NULL,
@@ -121,3 +127,25 @@ CREATE TABLE IF NOT EXISTS notification_tokens (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+-- 8. Shoe Types (managed by the Super Admin; read by the Kiosk and the public landing page)
+CREATE TABLE IF NOT EXISTS shoe_types (
+    id VARCHAR(60) PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(255) NULL,
+    badge VARCHAR(60) NULL,
+    material_care_note VARCHAR(255) NULL,
+    image_key VARCHAR(60) NULL,
+    image_url MEDIUMTEXT NULL,
+    is_active BOOLEAN DEFAULT TRUE,
+    sort_order INT DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_shoe_types_active_sort (is_active, sort_order)
+);
+
+INSERT IGNORE INTO shoe_types (id, name, description, badge, material_care_note, image_key, image_url, is_active, sort_order) VALUES
+    ('leather', 'Leather Shoes', 'Dress shoes, leather sneakers, school shoes', 'Gentle Mist Care', 'Low-moisture fine mist keeps leather linings fresh without soaking.', 'leather', '/shoes/leather.png', TRUE, 1),
+    ('canvas', 'Canvas Shoes', 'Canvas sneakers, casual shoes', 'Breathable Mist Care', 'Breathable canvas takes the mist evenly and dries quickly with warm air.', 'canvas', '/shoes/canvas.png', TRUE, 2),
+    ('mesh', 'Mesh Shoes', 'Running shoes, basketball shoes', 'Airflow Mist Care', 'Open mesh lets mist and warm air circulate through the whole shoe.', 'mesh', '/shoes/mesh.png', TRUE, 3),
+    ('synthetic', 'Synthetic Shoes', 'PU leather sneakers, sports shoes', 'Surface Safe Mist', 'Synthetic uppers stay dry outside while the mist treats the inside.', 'synthetic', '/shoes/synthetic.png', TRUE, 4);

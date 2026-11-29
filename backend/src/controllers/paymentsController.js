@@ -55,7 +55,7 @@ export async function getPaymentsLedger(req, res) {
       const amount = Number(t.total_amount);
       const rawMethod = (t.payment_method || 'cash').toLowerCase();
       let method = rawMethod;
-      if (rawMethod === 'coins' || rawMethod === 'bills') {
+      if (rawMethod === 'coins' || rawMethod === 'coin' || rawMethod === 'bills') {
         method = 'cash';
       } else if (rawMethod === 'ewallet') {
         const ref = (t.payment_ref || '').toLowerCase();

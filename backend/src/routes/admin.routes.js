@@ -18,7 +18,15 @@ import {
   getInquiries,
   updateInquiryStatus,
   deleteInquiry,
+  updateAdminKioskPartsHealth,
 } from '../controllers/adminController.js';
+import {
+  getAdminShoeTypes,
+  createAdminShoeType,
+  updateAdminShoeType,
+  toggleAdminShoeTypeStatus,
+  deleteAdminShoeType,
+} from '../controllers/shoeTypesController.js';
 
 const router = express.Router();
 
@@ -33,6 +41,14 @@ router.get('/kiosks', getAdminKiosks);
 router.post('/kiosks', createAdminKiosk);
 router.put('/kiosks/:id', updateAdminKiosk);
 router.patch('/kiosks/:id/status', updateAdminKioskStatus);
+router.patch('/kiosks/:id/parts-health', updateAdminKioskPartsHealth);
+
+// Shoe Types (future hardware upgrades)
+router.get('/shoe-types', getAdminShoeTypes);
+router.post('/shoe-types', createAdminShoeType);
+router.put('/shoe-types/:id', updateAdminShoeType);
+router.patch('/shoe-types/:id/status', toggleAdminShoeTypeStatus);
+router.delete('/shoe-types/:id', deleteAdminShoeType);
 
 // Buyer Management
 router.get('/buyers', getAdminBuyers);

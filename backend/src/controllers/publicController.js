@@ -4,6 +4,7 @@ import {
   saveMemoryStore,
   hasValidCoordinates,
 } from '../config/db.js';
+import { normalizeServicesOffered } from '../config/hardwareParts.js';
 
 function sanitizePublicKiosk(k) {
   const validCoords = hasValidCoordinates(k.latitude, k.longitude);
@@ -32,10 +33,7 @@ function sanitizePublicKiosk(k) {
     hasValidCoordinates: validCoords,
     status: effectiveStatus,
     operatingHours: k.operating_hours || '8:00 AM - 10:00 PM Daily',
-    servicesOffered: (
-      k.services_offered ||
-      'Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer'
-    )
+    servicesOffered: normalizeServicesOffered(k.services_offered)
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean),

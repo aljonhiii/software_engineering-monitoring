@@ -267,12 +267,12 @@ export default function DashboardScreen() {
 
           <View style={styles.quickPill}>
             <Ionicons name="water-outline" size={13} color="#0D9488" />
-            <Text style={styles.quickPillText}>Water: {stats?.waterLevelPercent ?? 90}%</Text>
+            <Text style={styles.quickPillText}>Tank S: {stats?.disinfectantLevelPercent ?? stats?.waterLevelPercent ?? 90}%</Text>
           </View>
 
           <View style={styles.quickPill}>
             <Ionicons name="flask-outline" size={13} color="#8B5CF6" />
-            <Text style={styles.quickPillText}>Soap: {stats?.soapLevelPercent ?? 95}%</Text>
+            <Text style={styles.quickPillText}>Tank D: {stats?.deodorizerLevelPercent ?? stats?.soapLevelPercent ?? 95}%</Text>
           </View>
 
           <View style={styles.quickPill}>

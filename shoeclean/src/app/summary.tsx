@@ -3,7 +3,7 @@
  * Displays selected shoe type, cleaning package, itemized pricing, and EDIT & CONFIRM ORDER actions.
  */
 
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import {
@@ -25,6 +25,7 @@ import { useOrder } from '../store/orderStore';
 import { PrimaryButton, ScreenHeader, Card } from '../components/common';
 import { formatPrice, formatDuration } from '../utils';
 import { useResponsive } from '../hooks';
+import { markOrderOpen, hasOpenOrder, cancelOpenOrder } from '../services';
 
 export default function OrderSummaryScreen() {
   const router = useRouter();
@@ -33,20 +34,39 @@ export default function OrderSummaryScreen() {
     horizontalPadding,
     summaryTwoColumn,
   } = useResponsive();
-  const { state } = useOrder();
+  const { state, dispatch } = useOrder();
 
   // If user navigated directly or state was cleared, redirect safely in useEffect
   useEffect(() => {
-    if (!state.selectedService) {
+    if (state.selectedServices.length === 0) {
       router.replace('/');
     }
-  }, [state.selectedService, router]);
+  }, [state.selectedServices.length, router]);
 
-  if (!state.selectedService) {
+  // Returning here (Back button, back gesture or browser Back) after confirming means the
+  // customer left the payment step: report that order as cancelled and give them a new number.
+  useFocusEffect(
+    useCallback(() => {
+      if (hasOpenOrder(state.orderId)) {
+        cancelOpenOrder();
+        dispatch({ type: 'NEW_ORDER_ID' });
+      }
+    }, [state.orderId, dispatch])
+  );
+
+  if (state.selectedServices.length === 0) {
     return null;
   }
 
   const handleConfirmOrder = () => {
+    markOrderOpen({
+      orderId: state.orderId,
+      shoeCategory: state.selectedShoeCategory,
+      services: state.selectedServices,
+      addons: state.selectedAddons,
+      totalPrice: state.totalPrice,
+      paymentMethod: state.paymentMethod,
+    });
     router.push('/payment-method');
   };
 
@@ -121,19 +141,21 @@ export default function OrderSummaryScreen() {
 
                 <View style={styles.divider} />
 
-                {/* Base Service Row */}
-                <View style={styles.receiptItem}>
-                  <View style={styles.itemLeft}>
-                    <Text style={styles.itemLabelSmall}>Cleaning Service</Text>
-                    <Text style={styles.itemName}>{state.selectedService.name}</Text>
-                    <Text style={styles.itemMeta}>
-                      Cycle Duration: {formatDuration(state.selectedService.durationMinutes)}
-                    </Text>
+                {/* Cleaning lanes (one row per selected type, runs one at a time) */}
+                {state.selectedServices.map((service, index) => (
+                  <View key={service.id} style={styles.receiptItem}>
+                    <View style={styles.itemLeft}>
+                      <Text style={styles.itemLabelSmall}>
+                        {index === 0 ? 'Cleaning Service' : 'Then'}
+                      </Text>
+                      <Text style={styles.itemName}>{service.name}</Text>
+                      <Text style={styles.itemMeta}>
+                        Fine mist via Pump {service.pump} • {formatDuration(service.durationMinutes)}
+                      </Text>
+                    </View>
+                    <Text style={styles.itemPrice}>{formatPrice(service.price)}</Text>
                   </View>
-                  <Text style={styles.itemPrice}>
-                    {formatPrice(state.selectedService.price)}
-                  </Text>
-                </View>
+                ))}
 
                 {/* Add-ons Rows */}
                 {state.selectedAddons.length > 0 && (
