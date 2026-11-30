@@ -49,11 +49,14 @@ export async function getDashboardStats(req, res) {
       allTransactions = allTransactions.filter((t) => t.kiosk_id === String(kioskId));
     }
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    // Compare by the server's local calendar day (not UTC) so "today" matches the owner's clock
+    const localDayKey = (date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const todayStr = localDayKey(new Date());
 
     // Today's transactions
     const todayTransactions = allTransactions.filter((t) => {
-      const createdDate = new Date(t.created_at).toISOString().split('T')[0];
+      const createdDate = localDayKey(new Date(t.created_at));
       return createdDate === todayStr;
     });
 
@@ -92,11 +95,18 @@ export async function getDashboardStats(req, res) {
       const matchedKiosk = kiosks.find((k) => k.id === t.kiosk_id);
       return {
         id: `act-${t.id}`,
-        type: t.cleaning_status === 'completed' ? 'cleaning_completed' : 'payment_received',
+        type:
+          t.payment_status === 'cancelled'
+            ? 'order_cancelled'
+            : t.cleaning_status === 'completed'
+              ? 'cleaning_completed'
+              : 'payment_received',
         title:
-          t.cleaning_status === 'completed'
-            ? `Cycle Completed: Order #${t.order_id}`
-            : `Payment Received (₱${Number(t.total_amount).toFixed(2)}) via ${t.payment_method.toUpperCase()}`,
+          t.payment_status === 'cancelled'
+            ? `Order Cancelled: Order #${t.order_id}`
+            : t.cleaning_status === 'completed'
+              ? `Cycle Completed: Order #${t.order_id}`
+              : `Payment Received (₱${Number(t.total_amount).toFixed(2)}) via ${t.payment_method.toUpperCase()}`,
         time: t.completed_at || t.created_at,
         kioskName: matchedKiosk?.name || t.kiosk_id,
       };

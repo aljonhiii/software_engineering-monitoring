@@ -26,6 +26,7 @@ export default function TransactionDetailScreen() {
 
   const fetchDetail = useCallback(async () => {
     if (!id) return;
+    setLoading(true);
     try {
       const res = await getTransactionDetailApi(id);
       if (res.success && res.transaction) {
@@ -42,7 +43,7 @@ export default function TransactionDetailScreen() {
     fetchDetail();
   }, [fetchDetail]);
 
-  if (loading || !transaction) {
+  if (loading || !transaction || transaction.orderId !== id) {
     return <LoadingView message="Loading transaction audit details..." />;
   }
 
@@ -56,13 +57,40 @@ export default function TransactionDetailScreen() {
           activeOpacity={0.7}
         >
           <Ionicons name="arrow-back" size={18} color="#0F172A" />
-          <Text style={styles.backText}>Transactions</Text>
+          <Text style={styles.backText}>Back</Text>
         </TouchableOpacity>
         <Text style={styles.navTitle}>Transaction Audit</Text>
         <View style={{ width: 80 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent}>
+        {transaction.paymentStatus !== 'cancelled' && transaction.cleaningStatus === 'cancelled' && (
+          <View style={[styles.cancelledBanner, styles.interruptedBanner]}>
+            <Ionicons name="warning-outline" size={18} color="#B45309" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cancelledTitle}>Wash interrupted — cancelled</Text>
+              <Text style={styles.cancelledText}>
+                The wash stopped before it finished (the kiosk was closed, reloaded or left the
+                cleaning screen). Payment of {formatCurrency(transaction.totalAmount)} was already
+                collected, so the customer may need a refund or a re-wash.
+              </Text>
+            </View>
+          </View>
+        )}
+
+        {transaction.paymentStatus === 'cancelled' && (
+          <View style={styles.cancelledBanner}>
+            <Ionicons name="close-circle-outline" size={18} color="#475569" />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.cancelledTitle}>Order cancelled at the kiosk</Text>
+              <Text style={styles.cancelledText}>
+                The customer cancelled this order before payment was completed. No revenue was
+                recorded and no cleaning cycle ran.
+              </Text>
+            </View>
+          </View>
+        )}
+
         {/* Header Summary Card */}
         <Card style={styles.headerCard}>
           <View style={styles.orderIdRow}>
@@ -82,7 +110,11 @@ export default function TransactionDetailScreen() {
           <View style={styles.statusPillsRow}>
             <View style={styles.statusCol}>
               <Text style={styles.miniLabel}>PAYMENT METHOD</Text>
-              <Text style={styles.miniVal}>{transaction.paymentMethod.toUpperCase()}</Text>
+              <Text style={styles.miniVal}>
+                {!transaction.paymentMethod || transaction.paymentMethod === 'none'
+                  ? 'NOT SELECTED'
+                  : transaction.paymentMethod.toUpperCase()}
+              </Text>
             </View>
             <View style={styles.statusCol}>
               <Text style={styles.miniLabel}>CLEANING CYCLE</Text>
@@ -143,7 +175,8 @@ export default function TransactionDetailScreen() {
           <View style={styles.specRow}>
             <Text style={styles.specLabel}>Payment Reference</Text>
             <Text style={[styles.specValue, styles.monoValue]}>
-              {transaction.paymentRef || 'N/A (Cash)'}
+              {transaction.paymentRef ||
+                (transaction.paymentStatus === 'cancelled' ? 'None (cancelled)' : 'N/A (Cash)')}
             </Text>
           </View>
 
@@ -165,6 +198,32 @@ export default function TransactionDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  cancelledBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  interruptedBanner: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
+  },
+  cancelledTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 2,
+  },
+  cancelledText: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: '#475569',
+  },
   safeArea: {
     flex: 1,
     backgroundColor: '#F8FAFC',

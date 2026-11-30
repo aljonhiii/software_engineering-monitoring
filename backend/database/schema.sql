@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS transactions (
     addons_price DECIMAL(10,2) DEFAULT 0.00,
     total_amount DECIMAL(10,2) NOT NULL,
     payment_method VARCHAR(30) NOT NULL, -- 'cash', 'gcash', 'maya'
-    payment_status ENUM('pending', 'paid', 'failed', 'refunded') DEFAULT 'pending',
+    payment_status ENUM('pending', 'paid', 'failed', 'refunded', 'cancelled') DEFAULT 'pending',
     payment_ref VARCHAR(100) NULL,
     cleaning_status ENUM('pending', 'in_progress', 'completed', 'failed', 'cancelled') DEFAULT 'pending',
     started_at TIMESTAMP NULL,

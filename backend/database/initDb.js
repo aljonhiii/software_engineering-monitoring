@@ -58,6 +58,9 @@ async function initDatabase() {
     await connection.query(
       `ALTER TABLE users MODIFY COLUMN password_hash VARCHAR(255) NULL;`
     );
+    await connection.query(
+      `ALTER TABLE transactions MODIFY COLUMN payment_status ENUM('pending', 'paid', 'failed', 'refunded', 'cancelled') DEFAULT 'pending';`
+    );
     await safeAlterColumn(connection, database, 'users', 'phone', 'VARCHAR(30) NULL AFTER full_name');
     await safeAlterColumn(connection, database, 'users', 'company_name', 'VARCHAR(120) NULL AFTER phone');
     await safeAlterColumn(

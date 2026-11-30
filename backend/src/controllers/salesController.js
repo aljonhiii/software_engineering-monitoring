@@ -46,11 +46,14 @@ export async function getSalesReports(req, res) {
     // 1. Chart series data (past 7 days by default)
     const daysMap = {};
     const daysCount = period === 'month' ? 30 : period === 'day' ? 1 : 7;
+    // Use the server's local calendar day (not UTC) so early-morning orders land on the right day
+    const localDayKey = (date) =>
+      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
     for (let i = daysCount - 1; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
-      const key = d.toISOString().split('T')[0];
+      const key = localDayKey(d);
       daysMap[key] = {
         label: d.toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' }),
         revenue: 0,
@@ -59,7 +62,7 @@ export async function getSalesReports(req, res) {
     }
 
     allTransactions.forEach((t) => {
-      const dateKey = new Date(t.created_at).toISOString().split('T')[0];
+      const dateKey = localDayKey(new Date(t.created_at));
       if (daysMap[dateKey]) {
         daysMap[dateKey].revenue += Number(t.total_amount);
         daysMap[dateKey].orders += 1;
@@ -68,6 +71,7 @@ export async function getSalesReports(req, res) {
 
     const chartLabels = Object.values(daysMap).map((d) => d.label);
     const chartData = Object.values(daysMap).map((d) => d.revenue);
+    const chartOrders = Object.values(daysMap).map((d) => d.orders);
 
     // 2. Shoe type breakdown (standardized to Leather Shoes & Other Shoes)
     const shoeTypeStats = {};
@@ -99,6 +103,7 @@ export async function getSalesReports(req, res) {
       chart: {
         labels: chartLabels,
         datasets: [{ data: chartData }],
+        orders: chartOrders,
       },
       breakdowns: {
         byShoeType: shoeTypeStats,

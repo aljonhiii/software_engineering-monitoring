@@ -24,6 +24,12 @@ dotenv.config();
 const app = express();
 const server = http.createServer(app);
 
+// Node closes idle keep-alive connections after 5s by default, while mobile HTTP
+// clients keep them pooled for minutes. A request sent on such a stale connection
+// hangs until the app's timeout fires, so keep idle connections open longer here.
+server.keepAliveTimeout = 310 * 1000;
+server.headersTimeout = 320 * 1000;
+
 // Socket.IO with permissive CORS for mobile / web / local development
 const io = new SocketIOServer(server, {
   cors: {

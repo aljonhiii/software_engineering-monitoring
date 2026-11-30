@@ -21,7 +21,7 @@ export interface ServiceAddon {
 }
 
 export type PaymentMethodType = 'cash' | 'gcash' | 'maya';
-export type PaymentStatusType = 'pending' | 'paid' | 'failed' | 'refunded';
+export type PaymentStatusType = 'pending' | 'paid' | 'failed' | 'refunded' | 'cancelled';
 export type CleaningStatusType = 'pending' | 'in_progress' | 'completed' | 'failed' | 'cancelled';
 
 export interface Transaction {
@@ -137,6 +137,8 @@ export interface SalesReport {
   chart: {
     labels: string[];
     datasets: Array<{ data: number[] }>;
+    /** Paid orders per chart bucket (newer backends only) */
+    orders?: number[];
   };
   breakdowns: {
     byShoeType: Record<string, number>;

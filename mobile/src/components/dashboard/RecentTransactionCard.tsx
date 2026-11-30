@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Spacing, BorderRadius, Shadows } from '../../constants/theme';
-import { formatCurrency, formatRelativeTime } from '../../utils/formatting';
+import { formatCurrency, formatDateTimeShort, formatRelativeTime } from '../../utils/formatting';
 import { StatusBadge } from '../common/StatusBadge';
 
 interface RecentTransactionCardProps {
@@ -27,28 +28,49 @@ export function RecentTransactionCard({
   createdAt,
   onPress,
 }: RecentTransactionCardProps) {
+  // Cancelled before payment: no money collected
+  const isOrderCancelled = (paymentStatus || '').toLowerCase() === 'cancelled';
+  // Either the order or a paid wash was cancelled/interrupted
+  const isCancelled = isOrderCancelled || (cleaningStatus || '').toLowerCase() === 'cancelled';
+  const method = (paymentMethod || '').toLowerCase();
+  const showMethod = !!method && method !== 'none';
+
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, isCancelled && styles.cardCancelled]}
       onPress={onPress}
       activeOpacity={0.7}
       disabled={!onPress}
     >
       <View style={styles.leftCol}>
-        <View style={styles.orderRow}>
-          <Text style={styles.orderId}>#{orderId}</Text>
-          <Text style={styles.timeText}>• {formatRelativeTime(createdAt)}</Text>
-        </View>
+        <Text style={styles.orderId} numberOfLines={1}>
+          #{orderId}
+        </Text>
         <Text style={styles.shoeServiceText} numberOfLines={1}>
           {shoeType} <Text style={styles.serviceText}>• {serviceName}</Text>
         </Text>
+        <View style={styles.dateRow}>
+          <Ionicons name="calendar-outline" size={11} color="#94A3B8" />
+          <Text style={styles.dateText} numberOfLines={1}>
+            {formatDateTimeShort(createdAt)}
+            <Text style={styles.timeText}> · {formatRelativeTime(createdAt)}</Text>
+          </Text>
+        </View>
       </View>
 
       <View style={styles.rightCol}>
-        <Text style={styles.amountText}>{formatCurrency(totalAmount)}</Text>
+        <Text style={[styles.amountText, isOrderCancelled && styles.amountCancelled]}>
+          {formatCurrency(totalAmount)}
+        </Text>
         <View style={styles.statusRow}>
-          <Text style={styles.methodText}>{paymentMethod.toUpperCase()}</Text>
-          <StatusBadge status={cleaningStatus} type="cleaning" size="sm" />
+          {showMethod && !isOrderCancelled && (
+            <Text style={styles.methodText}>{method.toUpperCase()}</Text>
+          )}
+          <StatusBadge
+            status={isCancelled ? 'cancelled' : cleaningStatus}
+            type="cleaning"
+            size="sm"
+          />
         </View>
       </View>
     </TouchableOpacity>
@@ -69,25 +91,23 @@ const styles = StyleSheet.create({
     marginBottom: Spacing.sm,
     ...Shadows.small,
   },
+  cardCancelled: {
+    backgroundColor: '#FBFCFD',
+  },
   leftCol: {
     flex: 1,
     marginRight: Spacing.md,
-  },
-  orderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 3,
   },
   orderId: {
     fontFamily: 'monospace',
     fontWeight: '700',
     fontSize: 13,
     color: '#0F172A',
+    marginBottom: 3,
   },
   timeText: {
-    fontSize: 12,
-    color: '#64748B',
+    color: '#94A3B8',
+    fontWeight: '400',
   },
   shoeServiceText: {
     fontSize: 13,
@@ -98,6 +118,18 @@ const styles = StyleSheet.create({
     color: '#64748B',
     fontWeight: '400',
   },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  dateText: {
+    fontSize: 11,
+    color: '#64748B',
+    fontWeight: '500',
+    flexShrink: 1,
+  },
   rightCol: {
     alignItems: 'flex-end',
     gap: 4,
@@ -107,6 +139,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: '#0F172A',
     letterSpacing: -0.2,
+  },
+  amountCancelled: {
+    color: '#94A3B8',
+    textDecorationLine: 'line-through',
   },
   statusRow: {
     flexDirection: 'row',

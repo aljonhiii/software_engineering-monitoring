@@ -50,6 +50,7 @@ export async function getPaymentsLedger(req, res) {
     let successfulCount = 0;
     let pendingCount = 0;
     let failedCount = 0;
+    let cancelledCount = 0;
 
     const payments = allTransactions.map((t) => {
       const amount = Number(t.total_amount);
@@ -75,6 +76,8 @@ export async function getPaymentsLedger(req, res) {
         }
       } else if (t.payment_status === 'pending') {
         pendingCount++;
+      } else if (t.payment_status === 'cancelled') {
+        cancelledCount++;
       } else {
         failedCount++;
       }
@@ -98,6 +101,7 @@ export async function getPaymentsLedger(req, res) {
         successfulCount,
         pendingCount,
         failedCount,
+        cancelledCount,
         methodsSummary,
       },
       payments,

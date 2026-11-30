@@ -18,6 +18,20 @@ export function formatDate(isoString: string | undefined | null): string {
   });
 }
 
+const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** e.g. "Nov 18, 2026 · 10:42 AM" */
+export function formatDateTimeShort(isoString: string | undefined | null): string {
+  if (!isoString) return '--';
+  const d = new Date(isoString);
+  if (isNaN(d.getTime())) return '--';
+  const hours24 = d.getHours();
+  const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hours24 < 12 ? 'AM' : 'PM';
+  return `${MONTHS_SHORT[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} · ${hours12}:${minutes} ${ampm}`;
+}
+
 export function formatTime(isoString: string | undefined | null): string {
   if (!isoString) return '--:--';
   const d = new Date(isoString);

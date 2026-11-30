@@ -121,11 +121,25 @@ export default function DashboardScreen() {
       const amount = tx.total_amount || tx.totalAmount || 0;
       const method = (tx.payment_method || tx.paymentMethod || 'CASH').toUpperCase();
 
+      const isCancelledOrder =
+        String(tx.payment_status || tx.paymentStatus || '').toLowerCase() === 'cancelled';
+      const isWashInterrupted =
+        !isCancelledOrder &&
+        String(tx.cleaning_status || tx.cleaningStatus || '').toLowerCase() === 'cancelled';
+
       setNotifications((prev) => [
         {
           id: `notif-${Date.now()}`,
-          title: 'New Verified Order',
-          message: `Order #${orderId} paid ₱${amount} via ${method}.`,
+          title: isCancelledOrder
+            ? 'Order Cancelled'
+            : isWashInterrupted
+              ? 'Wash Interrupted'
+              : 'New Verified Order',
+          message: isCancelledOrder
+            ? `Order #${orderId} (₱${amount}) was cancelled at the kiosk before payment.`
+            : isWashInterrupted
+              ? `The wash for Order #${orderId} stopped before finishing. ₱${amount} was already paid.`
+              : `Order #${orderId} paid ₱${amount} via ${method}.`,
           timestamp: 'Just now',
           type: 'order',
           isRead: false,
@@ -163,11 +177,14 @@ export default function DashboardScreen() {
     socket.on('transaction:new', handleNewTx);
     socket.on('transaction:updated', handleNewTx);
     socket.on('machine:status', handleMachineStatus);
+    // Re-sync after a dropped connection; missed socket events are not replayed
+    socket.on('connect', fetchStats);
 
     return () => {
       socket.off('transaction:new', handleNewTx);
       socket.off('transaction:updated', handleNewTx);
       socket.off('machine:status', handleMachineStatus);
+      socket.off('connect', fetchStats);
     };
   }, [socket, fetchStats]);
 

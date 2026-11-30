@@ -6,6 +6,8 @@ export default function TabLayout() {
   return (
     <Tabs
       tabBar={(props) => <ModernBottomBar {...props} />}
+      // Back from a detail screen returns to wherever it was opened from
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
       }}
@@ -52,13 +54,9 @@ export default function TabLayout() {
         }}
       />
 
-      {/* Detail screen hidden from tab bar */}
-      <Tabs.Screen
-        name="transactions/[id]"
-        options={{
-          href: null,
-        }}
-      />
+      {/* Detail screen: kept out of the bottom bar by ModernBottomBar.
+          Do not use `href: null` here — expo-router 58 redirects hidden tabs to the first tab. */}
+      <Tabs.Screen name="transactions/[id]" />
     </Tabs>
   );
 }

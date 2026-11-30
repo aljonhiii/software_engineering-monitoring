@@ -31,7 +31,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
     const socketInstance = io(AppConfig.socketUrl, {
       transports: ['websocket', 'polling'],
-      reconnectionAttempts: 10,
+      reconnectionAttempts: Infinity,
+      reconnectionDelayMax: 5000,
       reconnectionDelay: 1000,
       timeout: 10000,
     });

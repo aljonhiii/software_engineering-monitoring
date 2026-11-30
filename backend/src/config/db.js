@@ -502,6 +502,9 @@ async function ensureMySqlSchemaUpgraded(dbPool) {
       `ALTER TABLE users MODIFY COLUMN role ENUM('superadmin', 'buyer', 'owner', 'admin') NOT NULL DEFAULT 'buyer'`
     );
     await dbPool.query(`ALTER TABLE users MODIFY COLUMN password_hash VARCHAR(255) NULL`);
+    await dbPool.query(
+      `ALTER TABLE transactions MODIFY COLUMN payment_status ENUM('pending', 'paid', 'failed', 'refunded', 'cancelled') DEFAULT 'pending'`
+    );
     await safeAddCol('users', 'phone', 'VARCHAR(30) NULL AFTER full_name');
     await safeAddCol('users', 'company_name', 'VARCHAR(120) NULL AFTER phone');
     await safeAddCol(

@@ -68,7 +68,8 @@ export function ModernBottomBar(props: any) {
   // Filter out hidden routes (e.g., detail screens like transactions/[id])
   const visibleRoutes = state.routes.filter((route: any) => {
     const { options } = descriptors[route.key] || {};
-    return options?.href !== null && options?.display !== 'none';
+    const isDynamicRoute = String(route.name).includes('[');
+    return !isDynamicRoute && options?.href !== null && options?.display !== 'none';
   });
 
   // Ensure the preferred 4 primary tabs: index, transactions/index, payments/index, machine/index

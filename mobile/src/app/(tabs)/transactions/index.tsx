@@ -5,6 +5,7 @@ import {
   TextInput,
   StyleSheet,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   RefreshControl,
 } from 'react-native';
@@ -20,7 +21,7 @@ import { ScreenHeader } from '../../../components/common/ScreenHeader';
 import { RecentTransactionCard } from '../../../components/dashboard/RecentTransactionCard';
 import { LoadingView } from '../../../components/common/LoadingView';
 
-const STATUS_FILTERS = ['All', 'Paid', 'Pending', 'Failed'];
+const STATUS_FILTERS = ['All', 'Paid', 'Pending', 'Failed', 'Cancelled'];
 
 export default function TransactionsListScreen() {
   const router = useRouter();
@@ -114,14 +115,22 @@ export default function TransactionsListScreen() {
       );
     };
 
+    // Updates emitted while the socket was down are never replayed, so re-sync
+    // the list from the API every time the connection is (re)established.
+    const handleReconnect = () => {
+      fetchTransactions();
+    };
+
     socket.on('transaction:new', handleNewTx);
     socket.on('transaction:updated', handleUpdatedTx);
+    socket.on('connect', handleReconnect);
 
     return () => {
       socket.off('transaction:new', handleNewTx);
       socket.off('transaction:updated', handleUpdatedTx);
+      socket.off('connect', handleReconnect);
     };
-  }, [socket]);
+  }, [socket, fetchTransactions]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -157,7 +166,11 @@ export default function TransactionsListScreen() {
         </View>
 
         {/* Status Filter Segmented Controls */}
-        <View style={styles.chipsRow}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsRow}
+        >
           {STATUS_FILTERS.map((status) => {
             const isSelected = selectedStatus === status;
             return (
@@ -173,7 +186,7 @@ export default function TransactionsListScreen() {
               </TouchableOpacity>
             );
           })}
-        </View>
+        </ScrollView>
       </View>
 
       {/* Transactions List */}

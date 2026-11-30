@@ -81,7 +81,8 @@ export async function apiClient<T = any>(
     return data as T;
   } catch (err: any) {
     clearTimeout(timeout);
-    if (err.name === 'AbortError') {
+    // Expo's native fetch reports an abort as "fetch request has been cancelled" rather than AbortError
+    if (err.name === 'AbortError' || controller.signal.aborted) {
       throw new Error('Connection timed out. Check your local server connection.');
     }
     throw err;

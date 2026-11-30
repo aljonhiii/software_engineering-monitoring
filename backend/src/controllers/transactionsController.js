@@ -280,6 +280,22 @@ export async function createTransaction(req, res) {
 
     const db = await getDbConnection();
 
+    // A cancellation only applies to an order the backend has never recorded. If the order already
+    // exists (e.g. it was paid, or this cancellation was already received), keep it unchanged.
+    if (paymentStatus === 'cancelled') {
+      let existing = null;
+      if (db) {
+        const [rows] = await db.query('SELECT * FROM transactions WHERE order_id = ? LIMIT 1', [orderId]);
+        existing = rows[0] || null;
+      } else {
+        existing = memoryStore.transactions.find((t) => t.order_id === orderId) || null;
+      }
+      if (existing) {
+        console.log(`ℹ️ [Transactions] Ignoring cancellation for already-recorded order #${orderId} (${existing.payment_status})`);
+        return res.status(200).json({ success: true, message: 'Order already recorded; cancellation ignored', transaction: existing });
+      }
+    }
+
     const record = {
       id: txId,
       order_id: orderId,
@@ -333,15 +349,29 @@ export async function createTransaction(req, res) {
       saveMemoryStore();
     }
 
-    console.log(`📥 [Transactions] New Order created: #${orderId} (₱${totalAmount}) on ${kioskId} via ${paymentMethod}`);
+    const isCancelled = paymentStatus === 'cancelled';
+
+    console.log(
+      isCancelled
+        ? `🚫 [Transactions] Order cancelled at kiosk: #${orderId} (₱${totalAmount}) on ${kioskId}`
+        : `📥 [Transactions] New Order created: #${orderId} (₱${totalAmount}) on ${kioskId} via ${paymentMethod}`
+    );
 
     broadcastNewTransaction(record);
 
-    sendPushNotification(
-      '💰 New Transaction Paid',
-      `Order #${orderId} paid ₱${totalAmount.toFixed(2)} via ${paymentMethod.toUpperCase()}`,
-      { orderId, totalAmount, kioskId }
-    );
+    if (isCancelled) {
+      sendPushNotification(
+        '🚫 Order Cancelled',
+        `Order #${orderId} (₱${totalAmount.toFixed(2)}) was cancelled at the kiosk before payment.`,
+        { orderId, totalAmount, kioskId, cancelled: true }
+      );
+    } else {
+      sendPushNotification(
+        '💰 New Transaction Paid',
+        `Order #${orderId} paid ₱${totalAmount.toFixed(2)} via ${paymentMethod.toUpperCase()}`,
+        { orderId, totalAmount, kioskId }
+      );
+    }
 
     res.status(201).json({ success: true, message: 'Transaction recorded', transaction: record });
   } catch (err) {
@@ -357,6 +387,20 @@ export async function updateTransactionStatus(req, res) {
 
     const db = await getDbConnection();
     let updated = null;
+
+    // A late "cancelled" (interrupted wash) must never overwrite a wash that already finished
+    if (cleaningStatus === 'cancelled') {
+      let existing = null;
+      if (db) {
+        const [rows] = await db.query('SELECT * FROM transactions WHERE id = ? OR order_id = ? LIMIT 1', [id, id]);
+        existing = rows[0] || null;
+      } else {
+        existing = memoryStore.transactions.find((t) => t.id === id || t.order_id === id) || null;
+      }
+      if (existing && (existing.cleaning_status === 'completed' || existing.cleaning_status === 'cancelled')) {
+        return res.json({ success: true, message: 'Cleaning already finished; update ignored', transaction: existing });
+      }
+    }
 
     if (db) {
       let query = 'UPDATE transactions SET ';
@@ -410,6 +454,13 @@ export async function updateTransactionStatus(req, res) {
         '✨ Wash Cycle Completed',
         `Chamber door unlocked for Order #${updated.order_id}`,
         { orderId: updated.order_id, kioskId: updated.kiosk_id }
+      );
+    } else if (cleaningStatus === 'cancelled') {
+      console.log(`🚫 [Transactions] Wash interrupted at kiosk: #${updated.order_id} on ${updated.kiosk_id}`);
+      sendPushNotification(
+        '⚠️ Wash Interrupted',
+        `The wash for Order #${updated.order_id} stopped before finishing. Payment was already collected.`,
+        { orderId: updated.order_id, kioskId: updated.kiosk_id, cancelled: true }
       );
     }
 
