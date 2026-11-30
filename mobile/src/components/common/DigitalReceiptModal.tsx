@@ -77,6 +77,33 @@ export function DigitalReceiptModal({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.receiptScroll}
           >
+            {transaction.paymentStatus !== 'cancelled' && transaction.cleaningStatus === 'cancelled' && (
+              <View style={[styles.cancelledBanner, styles.interruptedBanner]}>
+                <Ionicons name="warning-outline" size={18} color="#B45309" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cancelledTitle}>Wash interrupted — cancelled</Text>
+                  <Text style={styles.cancelledText}>
+                    The wash stopped before it finished (the kiosk was closed, reloaded or left the
+                    cleaning screen). Payment of {formatCurrency(transaction.totalAmount)} was already
+                    collected, so the customer may need a refund or a re-wash.
+                  </Text>
+                </View>
+              </View>
+            )}
+
+            {transaction.paymentStatus === 'cancelled' && (
+              <View style={styles.cancelledBanner}>
+                <Ionicons name="close-circle-outline" size={18} color="#475569" />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.cancelledTitle}>Order cancelled at the kiosk</Text>
+                  <Text style={styles.cancelledText}>
+                    The customer cancelled this order before payment was completed. No revenue was
+                    recorded and no cleaning cycle ran.
+                  </Text>
+                </View>
+              </View>
+            )}
+
             {/* Receipt Top Header */}
             <View style={styles.receiptHeader}>
               <Text style={styles.brandTitle}>KIXCLEEN</Text>
@@ -166,7 +193,9 @@ export function DigitalReceiptModal({
 
             {/* Total Paid Block */}
             <View style={styles.totalBlock}>
-              <Text style={styles.totalLabel}>TOTAL AMOUNT PAID</Text>
+              <Text style={styles.totalLabel}>
+                {transaction.paymentStatus === 'cancelled' ? 'ORDER TOTAL (NOT PAID)' : 'TOTAL AMOUNT PAID'}
+              </Text>
               <Text style={styles.totalValue}>{formatCurrency(transaction.totalAmount)}</Text>
             </View>
 
@@ -179,7 +208,9 @@ export function DigitalReceiptModal({
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptLabel}>Payment Channel</Text>
                 <Text style={styles.receiptValueBold}>
-                  {transaction.paymentMethod.toUpperCase()}
+                  {!transaction.paymentMethod || transaction.paymentMethod === 'none'
+                    ? 'NOT SELECTED'
+                    : transaction.paymentMethod.toUpperCase()}
                 </Text>
               </View>
               <View style={styles.receiptRow}>
@@ -189,7 +220,8 @@ export function DigitalReceiptModal({
               <View style={styles.receiptRow}>
                 <Text style={styles.receiptLabel}>Reference No.</Text>
                 <Text style={[styles.receiptValue, styles.monoText]}>
-                  {transaction.paymentRef || 'N/A (Coin Slot)'}
+                  {transaction.paymentRef ||
+                    (transaction.paymentStatus === 'cancelled' ? 'None (cancelled)' : 'N/A (Coin Slot)')}
                 </Text>
               </View>
               <View style={styles.receiptRow}>
@@ -227,6 +259,32 @@ export function DigitalReceiptModal({
 }
 
 const styles = StyleSheet.create({
+  cancelledBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: BorderRadius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  interruptedBanner: {
+    backgroundColor: '#FFFBEB',
+    borderColor: '#FDE68A',
+  },
+  cancelledTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+    marginBottom: 2,
+  },
+  cancelledText: {
+    fontSize: 12,
+    lineHeight: 17,
+    color: '#475569',
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(15, 23, 42, 0.65)',
