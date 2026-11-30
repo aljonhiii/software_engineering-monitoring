@@ -6,6 +6,8 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
+  Modal,
+  Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -15,13 +17,13 @@ import { useSocket } from '../../context/SocketContext';
 import { useAuth } from '../../context/AuthContext';
 import { getDashboardStatsApi } from '../../api/dashboardApi';
 import { getSalesReportsApi } from '../../api/salesApi';
-import { DashboardStats, SalesReport } from '../../types';
+import { DashboardStats, SalesReport, KioskSummary, Transaction } from '../../types';
 import { formatCurrency } from '../../utils/formatting';
 import { ScreenHeader } from '../../components/common/ScreenHeader';
 import { LoadingView } from '../../components/common/LoadingView';
 import { SalesBarChart } from '../../components/sales/SalesBarChart';
 import { RecentTransactionCard } from '../../components/dashboard/RecentTransactionCard';
-import { NotificationsModal, NotificationItem } from '../../components/common/NotificationsModal';
+import { DigitalReceiptModal } from '../../components/common/DigitalReceiptModal';
 
 export default function DashboardScreen() {
   const router = useRouter();
@@ -32,48 +34,18 @@ export default function DashboardScreen() {
   const [salesReport, setSalesReport] = useState<SalesReport | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
-  const [isNotificationsOpen, setIsNotificationsOpen] = useState<boolean>(false);
 
-  // Dynamic system notifications
-  const [notifications, setNotifications] = useState<NotificationItem[]>([
-    {
-      id: 'notif-1',
-      title: 'Order Paid & Verified',
-      message: 'Order #KIX-20261109-1001 paid ₱150.00 via GCASH for Deep Clean.',
-      timestamp: '59m ago',
-      type: 'order',
-      isRead: false,
-    },
-    {
-      id: 'notif-2',
-      title: 'Quick Wash Complete',
-      message: 'Order #KIX-20261109-1002 cycle finished. Customer collection ready.',
-      timestamp: '39m ago',
-      type: 'order',
-      isRead: false,
-    },
-    {
-      id: 'notif-3',
-      title: 'Hardware Telemetry Active',
-      message: 'ESP32 controller heartbeat verified for Chamber 01.',
-      timestamp: '2h ago',
-      type: 'telemetry',
-      isRead: true,
-    },
-    {
-      id: 'notif-4',
-      title: 'Reservoirs Nominal',
-      message: 'Clean water is at 88% and detergent foam is at 92%.',
-      timestamp: '2h ago',
-      type: 'system',
-      isRead: true,
-    },
-  ]);
+  // Kiosk switcher state
+  const [selectedKioskId, setSelectedKioskId] = useState<string | null>(null); // null = All Kiosks
+  const [isSwitcherOpen, setIsSwitcherOpen] = useState<boolean>(false);
+  const [persistedKiosks, setPersistedKiosks] = useState<KioskSummary[]>([]);
+  const [selectedReceiptTx, setSelectedReceiptTx] = useState<Transaction | null>(null);
+
 
   const fetchStats = useCallback(async () => {
     try {
       const [statsRes, salesRes] = await Promise.allSettled([
-        getDashboardStatsApi(),
+        getDashboardStatsApi(selectedKioskId),
         getSalesReportsApi('week'),
       ]);
 
@@ -89,7 +61,7 @@ export default function DashboardScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [selectedKioskId]);
 
   useEffect(() => {
     fetchStats();
@@ -115,37 +87,6 @@ export default function DashboardScreen() {
 
       console.log('[Dashboard] Live order received for assigned kiosk:', tx.order_id || tx.orderId);
       fetchStats();
-
-      // Automatically add new order notification
-      const orderId = tx.order_id || tx.orderId || 'NEW';
-      const amount = tx.total_amount || tx.totalAmount || 0;
-      const method = (tx.payment_method || tx.paymentMethod || 'CASH').toUpperCase();
-
-      const isCancelledOrder =
-        String(tx.payment_status || tx.paymentStatus || '').toLowerCase() === 'cancelled';
-      const isWashInterrupted =
-        !isCancelledOrder &&
-        String(tx.cleaning_status || tx.cleaningStatus || '').toLowerCase() === 'cancelled';
-
-      setNotifications((prev) => [
-        {
-          id: `notif-${Date.now()}`,
-          title: isCancelledOrder
-            ? 'Order Cancelled'
-            : isWashInterrupted
-              ? 'Wash Interrupted'
-              : 'New Verified Order',
-          message: isCancelledOrder
-            ? `Order #${orderId} (₱${amount}) was cancelled at the kiosk before payment.`
-            : isWashInterrupted
-              ? `The wash for Order #${orderId} stopped before finishing. ₱${amount} was already paid.`
-              : `Order #${orderId} paid ₱${amount} via ${method}.`,
-          timestamp: 'Just now',
-          type: 'order',
-          isRead: false,
-        },
-        ...prev,
-      ]);
     };
 
     const handleMachineStatus = (machineData: any) => {
@@ -186,40 +127,41 @@ export default function DashboardScreen() {
       socket.off('machine:status', handleMachineStatus);
       socket.off('connect', fetchStats);
     };
-  }, [socket, fetchStats]);
+  }, [socket, fetchStats, user]);
 
   const onRefresh = () => {
     setRefreshing(true);
     fetchStats();
   };
 
-  const handleMarkAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
-  };
-
-  const handleClearAll = () => {
-    setNotifications([]);
-  };
-
-  const handleNotificationPress = (item: NotificationItem) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
-    );
-    setIsNotificationsOpen(false);
-    if (item.type === 'order') {
-      router.push('/(tabs)/transactions');
-    } else if (item.type === 'telemetry') {
-      router.push('/(tabs)/machine');
+  // Fleet data - persist so dropdown never disappears when selecting a single kiosk
+  useEffect(() => {
+    if (stats?.ownedKiosks && stats.ownedKiosks.length > 0) {
+      setPersistedKiosks(stats.ownedKiosks);
     }
-  };
+  }, [stats?.ownedKiosks]);
 
   if (loading && !stats) {
     return <LoadingView message="Loading fleet dashboard..." />;
   }
 
-  const unreadCount = notifications.filter((n) => !n.isRead).length;
   // Show only 6 recent orders on main dashboard as requested
   const recentSixOrders = (stats?.recentTransactions || []).slice(0, 6);
+
+  const activeKiosks = persistedKiosks.length > 0 ? persistedKiosks : (stats?.ownedKiosks || []);
+  const ownedKiosks = activeKiosks;
+  const hasMultipleKiosks = activeKiosks.length > 1;
+  const fleetHealth = stats?.fleetHealth;
+
+  // Label for the kiosk switcher button
+  const switcherLabel = selectedKioskId
+    ? (ownedKiosks.find((k) => k.id === selectedKioskId)?.name || selectedKioskId)
+    : 'All Kiosks';
+
+  // Filtered recent orders when a specific kiosk is selected
+  const filteredOrders = selectedKioskId
+    ? recentSixOrders.filter((t) => t.kioskId === selectedKioskId)
+    : recentSixOrders;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -229,9 +171,6 @@ export default function DashboardScreen() {
         subtitle="Operations overview & live metrics"
         onRefresh={onRefresh}
         isRefreshing={refreshing}
-        showNotificationBell={true}
-        unreadCount={unreadCount}
-        onNotificationPress={() => setIsNotificationsOpen(true)}
       />
 
       <ScrollView
@@ -245,9 +184,30 @@ export default function DashboardScreen() {
           />
         }
       >
+        {/* ── Plain Minimal Kiosk Selector Pill (No color / neutral) ── */}
+        {hasMultipleKiosks && (
+          <View style={styles.switcherWrapper}>
+            <TouchableOpacity
+              style={styles.switcherPill}
+              onPress={() => setIsSwitcherOpen(true)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="storefront-outline" size={14} color="#475569" />
+              <Text style={styles.switcherLabel} numberOfLines={1}>
+                {switcherLabel}
+              </Text>
+              <Ionicons name="chevron-down" size={14} color="#64748B" />
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* Dark Hero Card: Integrated from Payments Ledger Design */}
         <View style={styles.darkHeroCard}>
-          <Text style={styles.darkHeroLabel}>{"TODAY'S REVENUE PERFORMANCE"}</Text>
+          <Text style={styles.darkHeroLabel}>
+            {selectedKioskId
+              ? `${switcherLabel.toUpperCase()} — REVENUE`
+              : "TODAY'S REVENUE PERFORMANCE"}
+          </Text>
           <Text style={styles.darkHeroAmount}>
             {formatCurrency(stats?.todayRevenue)}
           </Text>
@@ -264,7 +224,10 @@ export default function DashboardScreen() {
             <View style={styles.breakdownItem}>
               <Text style={styles.breakdownLabel}>Active Cleaning Cycles</Text>
               <Text style={styles.breakdownVal}>
-                {stats?.activeCleansCount ?? 0} Running (Chamber 01)
+                {stats?.activeCleansCount ?? 0} Running
+                {fleetHealth && !selectedKioskId
+                  ? ` (${fleetHealth.busy} kiosk${fleetHealth.busy !== 1 ? 's' : ''})`
+                  : ' (Chamber 01)'}
               </Text>
             </View>
 
@@ -349,9 +312,11 @@ export default function DashboardScreen() {
           </View>
         )}
 
-        {/* Recent Orders Section Header (Showing 6 orders) */}
+        {/* Recent Orders Section Header */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>RECENT ORDERS (6)</Text>
+          <Text style={styles.sectionTitle}>
+            {selectedKioskId ? `ORDERS — ${switcherLabel}` : 'RECENT ORDERS (6)'}
+          </Text>
           <TouchableOpacity
             onPress={() => router.push('/(tabs)/transactions')}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -363,10 +328,10 @@ export default function DashboardScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Recent Orders List - max 6 */}
-        {recentSixOrders.length > 0 ? (
+        {/* Recent Orders List - max 6, filtered by selected kiosk */}
+        {filteredOrders.length > 0 ? (
           <>
-            {recentSixOrders.map((tx) => (
+            {filteredOrders.map((tx) => (
               <RecentTransactionCard
                 key={tx.id}
                 orderId={tx.orderId}
@@ -377,7 +342,8 @@ export default function DashboardScreen() {
                 paymentStatus={tx.paymentStatus}
                 cleaningStatus={tx.cleaningStatus}
                 createdAt={tx.createdAt}
-                onPress={() => router.push(`/(tabs)/transactions/${tx.orderId}` as any)}
+                kioskName={hasMultipleKiosks ? tx.kioskName : undefined}
+                onPress={() => setSelectedReceiptTx(tx as any)}
               />
             ))}
 
@@ -398,20 +364,90 @@ export default function DashboardScreen() {
         ) : (
           <View style={styles.emptyCard}>
             <Ionicons name="receipt-outline" size={28} color="#94A3B8" />
-            <Text style={styles.emptyText}>No transactions recorded today.</Text>
+            <Text style={styles.emptyText}>
+              {selectedKioskId
+                ? 'No transactions for this kiosk yet.'
+                : 'No transactions recorded today.'}
+            </Text>
           </View>
         )}
       </ScrollView>
 
-      {/* Interactive System Notifications Modal */}
-      <NotificationsModal
-        visible={isNotificationsOpen}
-        onClose={() => setIsNotificationsOpen(false)}
-        notifications={notifications}
-        onMarkAllAsRead={handleMarkAllAsRead}
-        onClearAll={handleClearAll}
-        onNotificationPress={handleNotificationPress}
+      {/* Digital Receipt Modal: Instant, No Page Reload */}
+      <DigitalReceiptModal
+        visible={Boolean(selectedReceiptTx)}
+        onClose={() => setSelectedReceiptTx(null)}
+        transaction={selectedReceiptTx}
       />
+
+      {/* Kiosk Switcher Modal */}
+      {hasMultipleKiosks && (
+        <Modal
+          visible={isSwitcherOpen}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setIsSwitcherOpen(false)}
+        >
+          <Pressable style={styles.modalOverlay} onPress={() => setIsSwitcherOpen(false)}>
+            <View style={styles.switcherModal}>
+              <Text style={styles.switcherModalTitle}>SELECT KIOSK VIEW</Text>
+
+              {/* All Kiosks option */}
+              <TouchableOpacity
+                style={[
+                  styles.switcherOption,
+                  !selectedKioskId && styles.switcherOptionActive,
+                ]}
+                onPress={() => { setSelectedKioskId(null); setIsSwitcherOpen(false); }}
+                activeOpacity={0.8}
+              >
+                <Ionicons
+                  name="layers-outline"
+                  size={18}
+                  color={!selectedKioskId ? '#FFFFFF' : '#0284C7'}
+                />
+                <View style={styles.switcherOptionText}>
+                  <Text style={[styles.switcherOptionName, !selectedKioskId && { color: '#FFFFFF' }]}>
+                    All Kiosks
+                  </Text>
+                  <Text style={[styles.switcherOptionSub, !selectedKioskId && { color: '#94A3B8' }]}>
+                    Aggregate view across {ownedKiosks.length} units
+                  </Text>
+                </View>
+                {!selectedKioskId && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+              </TouchableOpacity>
+
+              {ownedKiosks.map((kiosk) => {
+                const isActive = selectedKioskId === kiosk.id;
+                const statusColor =
+                  kiosk.status === 'online' ? '#10B981'
+                  : kiosk.status === 'busy' ? '#3B82F6'
+                  : kiosk.status === 'maintenance' ? '#F59E0B'
+                  : '#94A3B8';
+                return (
+                  <TouchableOpacity
+                    key={kiosk.id}
+                    style={[styles.switcherOption, isActive && styles.switcherOptionActive]}
+                    onPress={() => { setSelectedKioskId(kiosk.id); setIsSwitcherOpen(false); }}
+                    activeOpacity={0.8}
+                  >
+                    <View style={[styles.switcherStatusDot, { backgroundColor: statusColor }]} />
+                    <View style={styles.switcherOptionText}>
+                      <Text style={[styles.switcherOptionName, isActive && { color: '#FFFFFF' }]} numberOfLines={1}>
+                        {kiosk.name}
+                      </Text>
+                      <Text style={[styles.switcherOptionSub, isActive && { color: '#94A3B8' }]} numberOfLines={1}>
+                        {kiosk.city || kiosk.location} • {kiosk.status}
+                      </Text>
+                    </View>
+                    {isActive && <Ionicons name="checkmark" size={18} color="#FFFFFF" />}
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </Pressable>
+        </Modal>
+      )}
     </SafeAreaView>
   );
 }
@@ -425,6 +461,31 @@ const styles = StyleSheet.create({
     padding: Spacing.lg,
     paddingBottom: 110, // Extra clearance for modern bottom capsule
   },
+  // ── Kiosk Switcher ──────────────────────────────────────────────────
+  switcherWrapper: {
+    marginBottom: Spacing.sm,
+  },
+  switcherPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    alignSelf: 'flex-start',
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: BorderRadius.pill,
+    marginBottom: Spacing.sm,
+    ...Shadows.small,
+  },
+  switcherLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#0F172A',
+    maxWidth: 220,
+  },
+  // ── Dark Hero Card ──────────────────────────────────────────────────
   darkHeroCard: {
     backgroundColor: '#121316',
     borderRadius: BorderRadius.cardLarge,
@@ -460,15 +521,8 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.06)',
   },
-  breakdownLabel: {
-    fontSize: 12,
-    color: '#94A3B8',
-  },
-  breakdownVal: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#F8FAFC',
-  },
+  breakdownLabel: { fontSize: 12, color: '#94A3B8' },
+  breakdownVal: { fontSize: 13, fontWeight: '700', color: '#F8FAFC' },
   heroPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -478,11 +532,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     gap: 6,
   },
-  heroPillBtnText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
+  heroPillBtnText: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  // ── Quick Pills ──────────────────────────────────────────────────────
   quickPillsRow: {
     flexDirection: 'row',
     gap: 8,
@@ -500,14 +551,9 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.pill,
     ...Shadows.small,
   },
-  quickPillText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  analyticsSection: {
-    marginBottom: Spacing.xs,
-  },
+  quickPillText: { fontSize: 11, fontWeight: '600', color: '#475569' },
+  // ── Analytics & Section Headers ──────────────────────────────────────
+  analyticsSection: { marginBottom: Spacing.xs },
   sectionHeaderRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -522,11 +568,8 @@ const styles = StyleSheet.create({
     letterSpacing: 0.5,
     textTransform: 'uppercase',
   },
-  viewAllText: {
-    fontSize: 12,
-    color: Colors.primary,
-    fontWeight: '600',
-  },
+  viewAllText: { fontSize: 12, color: Colors.primary, fontWeight: '600' },
+  // ── View More / Empty ────────────────────────────────────────────────
   viewMoreOrdersBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -541,11 +584,7 @@ const styles = StyleSheet.create({
     gap: 6,
     ...Shadows.small,
   },
-  viewMoreOrdersText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0F172A',
-  },
+  viewMoreOrdersText: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
   emptyCard: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -557,9 +596,40 @@ const styles = StyleSheet.create({
     marginTop: Spacing.xs,
     ...Shadows.small,
   },
-  emptyText: {
-    fontSize: 13,
-    color: '#64748B',
-    marginTop: Spacing.sm,
+  emptyText: { fontSize: 13, color: '#64748B', marginTop: Spacing.sm, textAlign: 'center' },
+  // ── Kiosk Switcher Modal ─────────────────────────────────────────────
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15,23,42,0.5)',
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.lg,
   },
+  switcherModal: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: BorderRadius.cardLarge,
+    paddingVertical: Spacing.md,
+    paddingHorizontal: Spacing.lg,
+    ...Shadows.medium,
+  },
+  switcherModalTitle: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#94A3B8',
+    letterSpacing: 0.8,
+    marginBottom: Spacing.sm,
+  },
+  switcherOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: BorderRadius.md,
+    marginBottom: 4,
+  },
+  switcherOptionActive: { backgroundColor: '#121316' },
+  switcherStatusDot: { width: 8, height: 8, borderRadius: 4 },
+  switcherOptionText: { flex: 1 },
+  switcherOptionName: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  switcherOptionSub: { fontSize: 11, color: '#64748B', marginTop: 1 },
 });

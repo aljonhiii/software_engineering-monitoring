@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,9 +10,13 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Spacing, BorderRadius, Shadows } from '../../../constants/theme';
 import { useAuth } from '../../../context/AuthContext';
+import { useNotifications } from '../../../context/NotificationContext';
+import { getMachineStatusApi } from '../../../api/machineApi';
+import { KioskMachine } from '../../../types';
 import { AppConfig } from '../../../constants/config';
 import { ScreenHeader } from '../../../components/common/ScreenHeader';
 import { Card } from '../../../components/common/Card';
@@ -20,7 +24,11 @@ import { StatusBadge } from '../../../components/common/StatusBadge';
 import { PrimaryButton } from '../../../components/common/PrimaryButton';
 
 export default function SettingsScreen() {
+  const router = useRouter();
   const { user, logout, changePassword } = useAuth();
+
+  // Kiosks state
+  const [kiosks, setKiosks] = useState<KioskMachine[]>([]);
 
   // Password change form state
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -29,10 +37,29 @@ export default function SettingsScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [isChangingPass, setIsChangingPass] = useState(false);
 
-  // Notification preferences state
-  const [notifyOrders, setNotifyOrders] = useState(true);
-  const [notifyMachineAlerts, setNotifyMachineAlerts] = useState(true);
-  const [notifyRefills, setNotifyRefills] = useState(true);
+  // Notification preferences state (managed globally)
+  const {
+    notifyOrders,
+    setNotifyOrders,
+    notifyMachineAlerts,
+    setNotifyMachineAlerts,
+    notifyRefills,
+    setNotifyRefills,
+  } = useNotifications();
+
+  useEffect(() => {
+    let isMounted = true;
+    getMachineStatusApi()
+      .then((res) => {
+        if (isMounted && res.success && Array.isArray(res.kiosks)) {
+          setKiosks(res.kiosks);
+        }
+      })
+      .catch((err) => console.warn('[Settings] Failed to fetch kiosks:', err.message));
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handlePasswordSubmit = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -110,6 +137,84 @@ export default function SettingsScreen() {
               </View>
             </View>
           </View>
+        </Card>
+
+        {/* Assigned Kiosks & Fleet Terminals Section */}
+        <Text style={styles.sectionHeader}>ASSIGNED KIOSKS & TERMINALS</Text>
+        <Card style={styles.card}>
+          {kiosks.length > 0 ? (
+            kiosks.map((kiosk, idx) => {
+              const statusColor =
+                kiosk.status === 'online'
+                  ? '#10B981'
+                  : kiosk.status === 'busy'
+                  ? '#3B82F6'
+                  : kiosk.status === 'maintenance'
+                  ? '#F59E0B'
+                  : '#94A3B8';
+              const statusBg =
+                kiosk.status === 'online'
+                  ? '#F0FDF4'
+                  : kiosk.status === 'busy'
+                  ? '#EFF6FF'
+                  : kiosk.status === 'maintenance'
+                  ? '#FFFBEB'
+                  : '#F8FAFC';
+              const statusBorder =
+                kiosk.status === 'online'
+                  ? '#BBF7D0'
+                  : kiosk.status === 'busy'
+                  ? '#BFDBFE'
+                  : kiosk.status === 'maintenance'
+                  ? '#FDE68A'
+                  : '#E2E8F0';
+
+              return (
+                <View key={kiosk.id} style={styles.kioskItemBlock}>
+                  {idx > 0 && <View style={styles.divider} />}
+                  <View style={styles.kioskCardContent}>
+                    {/* Top Row: Machine Name + Status Badge Pill */}
+                    <View style={styles.kioskTopRow}>
+                      <Text style={styles.kioskTitle} numberOfLines={1}>
+                        {kiosk.name}
+                      </Text>
+                      <View style={[styles.statusBadgePill, { backgroundColor: statusBg, borderColor: statusBorder }]}>
+                        <View style={[styles.statusBadgeDot, { backgroundColor: statusColor }]} />
+                        <Text style={[styles.kioskStatusText, { color: statusColor }]}>
+                          {kiosk.status.toUpperCase()}
+                        </Text>
+                      </View>
+                    </View>
+
+                    {/* Metadata line: Terminal ID and City/Location */}
+                    <View style={styles.kioskMetaRow}>
+                      <Text style={styles.kioskTerminalId}>Terminal: {kiosk.id}</Text>
+                      <Text style={styles.kioskMetaDot}>•</Text>
+                      <Text style={styles.kioskLocText} numberOfLines={1}>
+                        {kiosk.city || kiosk.location || 'Hub Location'}
+                      </Text>
+                    </View>
+
+                    {/* Dedicated Action Button Row */}
+                    <TouchableOpacity
+                      style={styles.viewTxBtn}
+                      onPress={() => router.push(`/(tabs)/transactions?kioskId=${kiosk.id}` as any)}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="receipt-outline" size={13} color="#475569" />
+                      <Text style={styles.viewTxBtnText}>View Transactions</Text>
+                      <Ionicons name="arrow-forward" size={12} color="#475569" />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              );
+            })
+          ) : (
+            <View style={styles.emptyKioskBox}>
+              <Ionicons name="storefront-outline" size={24} color="#94A3B8" />
+              <Text style={styles.emptyKioskText}>No kiosks registered to this account.</Text>
+            </View>
+          )}
         </Card>
 
         {/* Security & Password Section */}
@@ -342,6 +447,92 @@ const styles = StyleSheet.create({
     borderRadius: BorderRadius.cardLarge,
     ...Shadows.small,
   },
+  // Kiosk Fleet Item Styles (Non-overlapping card content)
+  kioskItemBlock: {
+    paddingVertical: 4,
+  },
+  kioskCardContent: {
+    gap: 5,
+  },
+  kioskTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  kioskTitle: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0F172A',
+  },
+  statusBadgePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.pill,
+    borderWidth: 1,
+  },
+  statusBadgeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  kioskStatusText: {
+    fontSize: 9,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  kioskMetaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  kioskTerminalId: {
+    fontFamily: 'monospace',
+    fontSize: 11,
+    color: '#64748B',
+  },
+  kioskMetaDot: {
+    fontSize: 11,
+    color: '#94A3B8',
+  },
+  kioskLocText: {
+    flex: 1,
+    fontSize: 11,
+    color: '#94A3B8',
+  },
+  viewTxBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#CBD5E1',
+    borderRadius: BorderRadius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginTop: 4,
+    ...Shadows.small,
+  },
+  viewTxBtnText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#0F172A',
+  },
+  emptyKioskBox: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: Spacing.md,
+    gap: 6,
+  },
+  emptyKioskText: {
+    fontSize: 12,
+    color: '#64748B',
+  },
   menuItem: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -351,7 +542,7 @@ const styles = StyleSheet.create({
   menuLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.sm,
+    gap: Spacing.md,
   },
   menuTitle: {
     fontSize: 13,
@@ -366,7 +557,7 @@ const styles = StyleSheet.create({
   passwordForm: {
     marginTop: Spacing.md,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#F1F5F9',
     paddingTop: Spacing.md,
   },
   inputGroup: {
@@ -376,7 +567,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     color: '#64748B',
-    letterSpacing: 0.4,
+    letterSpacing: 0.5,
     marginBottom: 4,
   },
   input: {
