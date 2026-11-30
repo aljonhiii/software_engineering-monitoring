@@ -33,6 +33,8 @@ export interface Transaction {
   shoeType: string;
   serviceTier: string;
   serviceName: string;
+  /** Cleaning lanes in the order: Disinfectant and/or Deodorizer */
+  services?: { id: string; name: string; price: number }[];
   addons: ServiceAddon[];
   basePrice: number;
   addonsPrice: number;
@@ -54,6 +56,9 @@ export interface KioskSummary {
   status: 'online' | 'offline' | 'busy' | 'error' | 'maintenance';
   waterLevelPercent: number;
   soapLevelPercent: number;
+  disinfectantLevelPercent?: number;
+  deodorizerLevelPercent?: number;
+  overallHealthPercent?: number;
   doorLocked: boolean;
   currentActivity: string;
 }
@@ -85,6 +90,9 @@ export interface DashboardStats {
   doorLocked: boolean;
   waterLevelPercent: number;
   soapLevelPercent: number;
+  disinfectantLevelPercent?: number;
+  deodorizerLevelPercent?: number;
+  overallHealthPercent?: number;
   lastHeartbeat?: string | null;
   recentTransactions: {
     id: string;
@@ -111,6 +119,37 @@ export interface DashboardStats {
   fleetHealth?: FleetHealth;
 }
 
+/** Hardware part categories of the Shoe Care Station */
+export type HardwarePartCategory = 'consumables' | 'control' | 'actuators' | 'io';
+
+export type HardwarePartKey =
+  | 'disinfectantReservoir'
+  | 'deodorizerReservoir'
+  | 'esp32'
+  | 'relayModule'
+  | 'powerSupply'
+  | 'disinfectantPump'
+  | 'deodorizerPump'
+  | 'mistNozzles'
+  | 'dcFan'
+  | 'heatingElement'
+  | 'doorLock'
+  | 'coinAcceptor'
+  | 'qrScanner';
+
+/** One of the 13 parts reported by the backend */
+export interface HardwarePartHealth {
+  key: HardwarePartKey | string;
+  name: string;
+  shortCode: string;
+  category: HardwarePartCategory;
+  categoryLabel: string;
+  metricLabel: string;
+  image: string;
+  healthPercent: number;
+  status: 'optimal' | 'warning' | 'critical';
+}
+
 export interface KioskMachine {
   id: string;
   name: string;
@@ -124,6 +163,10 @@ export interface KioskMachine {
   doorLocked: boolean;
   waterLevelPercent: number;
   soapLevelPercent: number;
+  disinfectantLevelPercent?: number;
+  deodorizerLevelPercent?: number;
+  partsHealth?: HardwarePartHealth[];
+  overallHealthPercent?: number;
   currentOrderId?: string | null;
   currentActivity: string;
   lastHeartbeat?: string | null;

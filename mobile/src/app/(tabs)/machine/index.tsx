@@ -18,6 +18,7 @@ import { ScreenHeader } from '../../../components/common/ScreenHeader';
 import { Card } from '../../../components/common/Card';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { LoadingView } from '../../../components/common/LoadingView';
+import { PartsHealthSection, healthTone } from '../../../components/machine/PartsHealthSection';
 
 export default function MachineScreen() {
   const { socket } = useSocket();
@@ -76,6 +77,14 @@ export default function MachineScreen() {
 
   const primary =
     kiosks.find((k) => k.id === selectedKioskId) || kiosks[0] || null;
+  const disinfectantLevel = primary
+    ? primary.disinfectantLevelPercent ?? primary.waterLevelPercent
+    : 0;
+  const deodorizerLevel = primary
+    ? primary.deodorizerLevelPercent ?? primary.soapLevelPercent
+    : 0;
+  const overallHealth = primary?.overallHealthPercent;
+  const overallTone = healthTone(overallHealth ?? 100);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -176,6 +185,34 @@ export default function MachineScreen() {
                 </Text>
               </View>
 
+              <View style={styles.heroPills}>
+                {overallHealth !== undefined && (
+                  <View style={styles.heroPill}>
+                    <Ionicons name="pulse-outline" size={13} color={overallTone.bar} />
+                    <Text style={styles.heroPillText}>
+                      Overall Health <Text style={{ color: overallTone.bar }}>{overallHealth}%</Text>
+                    </Text>
+                  </View>
+                )}
+                <View style={styles.heroPill}>
+                  <View
+                    style={[
+                      styles.pulseDot,
+                      { backgroundColor: primary.status === 'online' || primary.status === 'busy' ? '#10B981' : '#94A3B8' },
+                    ]}
+                  />
+                  <Text style={styles.heroPillText}>
+                    {primary.status === 'busy' ? 'Running cycle' : primary.status.charAt(0).toUpperCase() + primary.status.slice(1)}
+                  </Text>
+                </View>
+                <View style={styles.heroPill}>
+                  <Ionicons name="receipt-outline" size={13} color="#94A3B8" />
+                  <Text style={styles.heroPillText} numberOfLines={1}>
+                    {primary.currentOrderId ? `#${primary.currentOrderId}` : 'No active order'}
+                  </Text>
+                </View>
+              </View>
+
               <View style={styles.currentOrderBox}>
                 <Text style={styles.orderBoxLabel}>HARDWARE STATE</Text>
                 <Text style={styles.orderBoxValue}>{primary.currentActivity}</Text>
@@ -198,11 +235,11 @@ export default function MachineScreen() {
                     color="#64748B"
                   />
                   <View>
-                    <Text style={styles.rowTitle}>Chamber Magnetic Lock</Text>
+                    <Text style={styles.rowTitle}>Electronic Door Latch</Text>
                     <Text style={styles.rowSub}>
                       {primary.doorLocked
-                        ? 'Door magnetically locked (Cycle active)'
-                        : 'Door unlocked and accessible'}
+                        ? 'ESP32-controlled latch locked (treatment running)'
+                        : 'ESP32-controlled latch unlocked'}
                     </Text>
                   </View>
                 </View>
@@ -221,65 +258,73 @@ export default function MachineScreen() {
             </Card>
 
             {/* Consumables Gauges */}
-            <Text style={styles.sectionHeader}>CONSUMABLE RESERVOIRS</Text>
+            <Text style={styles.sectionHeader}>SOLUTION RESERVOIRS</Text>
 
-            {/* Water Tank */}
+            {/* Disinfectant Tank (Tank S, Pump S) */}
             <Card style={styles.card}>
               <View style={styles.reservoirTop}>
                 <View>
-                  <Text style={styles.rowTitle}>Clean Water Supply</Text>
-                  <Text style={styles.rowSub}>High-pressure wash & rinse reservoir</Text>
+                  <Text style={styles.rowTitle}>Disinfectant Solution Tank</Text>
+                  <Text style={styles.rowSub}>Tank S · feeds Pump S only (blue mist lane)</Text>
                 </View>
-                <Text style={styles.pctText}>{primary.waterLevelPercent}%</Text>
+                <Text style={styles.pctText}>{disinfectantLevel}%</Text>
               </View>
               <View style={styles.gaugeTrack}>
                 <View
                   style={[
                     styles.gaugeFill,
                     {
-                      width: `${primary.waterLevelPercent}%`,
-                      backgroundColor: primary.waterLevelPercent < 20 ? '#EF4444' : '#0284C7',
+                      width: `${disinfectantLevel}%`,
+                      backgroundColor: disinfectantLevel < 20 ? '#EF4444' : '#2563EB',
                     },
                   ]}
                 />
               </View>
-              {primary.waterLevelPercent <= 20 && (
+              {disinfectantLevel <= 20 && (
                 <View style={styles.alertBox}>
                   <Text style={styles.alertText}>
-                    Warning: Clean water reservoir is low. Refill recommended.
+                    Warning: Disinfectant tank is low. Refill Tank S soon.
                   </Text>
                 </View>
               )}
             </Card>
 
-            {/* Soap Tank */}
+            {/* Deodorizer Tank (Tank D, Pump D) */}
             <Card style={styles.card}>
               <View style={styles.reservoirTop}>
                 <View>
-                  <Text style={styles.rowTitle}>Detergent Foam Supply</Text>
-                  <Text style={styles.rowSub}>Anti-bacterial cleaning formula</Text>
+                  <Text style={styles.rowTitle}>Deodorizer Solution Tank</Text>
+                  <Text style={styles.rowSub}>Tank D · feeds Pump D only (green mist lane)</Text>
                 </View>
-                <Text style={styles.pctText}>{primary.soapLevelPercent}%</Text>
+                <Text style={styles.pctText}>{deodorizerLevel}%</Text>
               </View>
               <View style={styles.gaugeTrack}>
                 <View
                   style={[
                     styles.gaugeFill,
                     {
-                      width: `${primary.soapLevelPercent}%`,
-                      backgroundColor: primary.soapLevelPercent < 20 ? '#EF4444' : '#0D9488',
+                      width: `${deodorizerLevel}%`,
+                      backgroundColor: deodorizerLevel < 20 ? '#EF4444' : '#10B981',
                     },
                   ]}
                 />
               </View>
-              {primary.soapLevelPercent <= 20 && (
+              {deodorizerLevel <= 20 && (
                 <View style={styles.alertBox}>
                   <Text style={styles.alertText}>
-                    Warning: Foam solution reservoir is low. Refill recommended.
+                    Warning: Deodorizer tank is low. Refill Tank D soon.
                   </Text>
                 </View>
               )}
             </Card>
+
+            {/* Per-part hardware health (13-part Shoe Care Station model) */}
+            {primary.partsHealth && primary.partsHealth.length > 0 && (
+              <>
+                <Text style={styles.sectionHeader}>HARDWARE PARTS HEALTH</Text>
+                <PartsHealthSection parts={primary.partsHealth} />
+              </>
+            )}
 
             {/* Machine Specs & Connectivity */}
             <Text style={styles.sectionHeader}>CONTROLLER NETWORK SPECS</Text>
@@ -414,6 +459,29 @@ const styles = StyleSheet.create({
   pulseText: {
     fontSize: 11,
     color: '#94A3B8',
+  },
+  heroPills: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: Spacing.sm,
+  },
+  heroPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#1E1F24',
+    borderWidth: 1,
+    borderColor: '#27272A',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    maxWidth: '100%',
+  },
+  heroPillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#E2E8F0',
   },
   currentOrderBox: {
     backgroundColor: '#1E1F24',

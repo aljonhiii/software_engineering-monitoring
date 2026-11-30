@@ -2,7 +2,8 @@ import {
   getDbConnection,
   memoryStore,
   normalizeShoeType,
-  normalizeServiceName,
+  normalizeServices,
+  normalizeAddons,
   getAuthorizedKioskIdsForUser,
 } from '../config/db.js';
 
@@ -73,18 +74,31 @@ export async function getSalesReports(req, res) {
     const chartData = Object.values(daysMap).map((d) => d.revenue);
     const chartOrders = Object.values(daysMap).map((d) => d.orders);
 
-    // 2. Shoe type breakdown (standardized to Leather Shoes & Other Shoes)
+    // 2. Shoe type breakdown (4 approved types + any custom Web Admin types)
     const shoeTypeStats = {};
+    [...(memoryStore.shoe_types || [])]
+      .filter((st) => Boolean(st.is_active ?? 1))
+      .sort((a, b) => Number(a.sort_order || 0) - Number(b.sort_order || 0))
+      .forEach((st) => {
+        shoeTypeStats[st.name] = 0;
+      });
     allTransactions.forEach((t) => {
       const type = normalizeShoeType(t.shoe_type);
       shoeTypeStats[type] = (shoeTypeStats[type] || 0) + 1;
     });
 
-    // 3. Service breakdown (standardized to Sanitation, Disinfection, Deodorize)
-    const serviceStats = {};
+    // 3. Service breakdown: one entry per order combination, plus per-lane and add-on counts
+    const serviceStats = { Disinfectant: 0, Deodorizer: 0, 'Disinfectant + Deodorizer': 0 };
+    const cleaningLaneStats = { Disinfectant: 0, Deodorizer: 0 };
+    const addonStats = { Dryer: 0 };
     allTransactions.forEach((t) => {
-      const service = normalizeServiceName(t.service_name, t.service_tier);
-      serviceStats[service] = (serviceStats[service] || 0) + 1;
+      const services = normalizeServices(t.services, t.service_tier, t.service_name);
+      const combo = services.map((sv) => sv.name).join(' + ');
+      serviceStats[combo] = (serviceStats[combo] || 0) + 1;
+      services.forEach((sv) => {
+        cleaningLaneStats[sv.name] = (cleaningLaneStats[sv.name] || 0) + 1;
+      });
+      if (normalizeAddons(t.addons).length > 0) addonStats.Dryer += 1;
     });
 
     // 4. Key totals
@@ -108,6 +122,8 @@ export async function getSalesReports(req, res) {
       breakdowns: {
         byShoeType: shoeTypeStats,
         byService: serviceStats,
+        byCleaningLane: cleaningLaneStats,
+        byAddon: addonStats,
       },
     });
   } catch (err) {

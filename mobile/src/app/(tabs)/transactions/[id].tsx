@@ -55,7 +55,7 @@ export default function TransactionDetailScreen() {
     try {
       await Share.share({
         title: `Receipt #${transaction.orderId}`,
-        message: `KIXCLEEN OFFICIAL RECEIPT\nOrder: #${transaction.orderId}\nKiosk: ${transaction.kioskName || transaction.kioskId}\nService: ${transaction.serviceName} (${transaction.shoeType})\nTotal: ${formatCurrency(transaction.totalAmount)}\nStatus: ${transaction.paymentStatus.toUpperCase()}\nRef: ${transaction.paymentRef || 'Cash'}\nDate: ${formatDate(transaction.createdAt)}`,
+        message: `KIXCLEEN OFFICIAL RECEIPT\nOrder: #${transaction.orderId}\nKiosk: ${transaction.kioskName || transaction.kioskId}\nService: ${transaction.serviceName} (${transaction.shoeType})\nTotal: ${formatCurrency(transaction.totalAmount)}\nStatus: ${transaction.paymentStatus.toUpperCase()}\nRef: ${transaction.paymentRef || 'Coin Slot'}\nDate: ${formatDate(transaction.createdAt)}`,
       });
     } catch (err: any) {
       console.warn('Share error:', err.message);
@@ -271,7 +271,7 @@ export default function TransactionDetailScreen() {
               <Text style={styles.receiptLabel}>Reference No.</Text>
               <Text style={[styles.receiptValue, styles.monoText]}>
                 {transaction.paymentRef ||
-                  (transaction.paymentStatus === 'cancelled' ? 'None (cancelled)' : 'N/A (Cash Deposit)')}
+                  (transaction.paymentStatus === 'cancelled' ? 'None (cancelled)' : 'N/A (Coin Slot)')}
               </Text>
             </View>
             <View style={styles.receiptRow}>

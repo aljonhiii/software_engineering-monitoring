@@ -6,6 +6,7 @@ import {
   normalizeServiceTier,
   normalizeServiceName,
   normalizeAddons,
+  normalizeServices,
   getAuthorizedKioskIdsForUser,
 } from '../config/db.js';
 import { broadcastNewTransaction, broadcastTransactionUpdate } from '../services/socket.js';
@@ -145,8 +146,9 @@ export async function getAllTransactions(req, res) {
         kioskName: kInfo?.name || t.kiosk_id,
         kioskLocation: kInfo?.location || kInfo?.address || '',
         shoeType: normalizeShoeType(t.shoe_type),
-        serviceTier: normalizeServiceTier(t.service_tier, t.service_name),
-        serviceName: normalizeServiceName(t.service_name, t.service_tier),
+        serviceTier: normalizeServiceTier(t.service_tier, t.service_name, t.services),
+        serviceName: normalizeServiceName(t.service_name, t.service_tier, t.services),
+        services: normalizeServices(t.services, t.service_tier, t.service_name),
         addons: normalizeAddons(t.addons),
         basePrice: Number(t.base_price),
         addonsPrice: Number(t.addons_price),
@@ -222,8 +224,9 @@ export async function getTransactionById(req, res) {
       kioskName: transaction.kiosk_name || transaction.kiosk_id,
       kioskLocation: transaction.kiosk_location || 'Ground Floor Lobby',
       shoeType: normalizeShoeType(transaction.shoe_type),
-      serviceTier: normalizeServiceTier(transaction.service_tier, transaction.service_name),
-      serviceName: normalizeServiceName(transaction.service_name, transaction.service_tier),
+      serviceTier: normalizeServiceTier(transaction.service_tier, transaction.service_name, transaction.services),
+      serviceName: normalizeServiceName(transaction.service_name, transaction.service_tier, transaction.services),
+      services: normalizeServices(transaction.services, transaction.service_tier, transaction.service_name),
       addons: normalizeAddons(transaction.addons),
       basePrice: Number(transaction.base_price),
       addonsPrice: Number(transaction.addons_price),
@@ -257,14 +260,24 @@ export async function createTransaction(req, res) {
     const txId = payload.id || `TX-${Date.now()}`;
     const kioskId = payload.kioskId || payload.kiosk_id || 'KIOSK-01-MAIN';
     const shoeType = normalizeShoeType(payload.shoeType || payload.shoe_type || 'Other Shoes');
-    const rawTier = payload.service?.id || payload.serviceTier || payload.service_tier || 'sanitation';
-    const rawName = payload.service?.name || payload.serviceName || payload.service_name || 'Sanitation';
-    const serviceTier = normalizeServiceTier(rawTier, rawName);
-    const serviceName = normalizeServiceName(rawName, rawTier);
+    const rawServices = Array.isArray(payload.services)
+      ? payload.services
+      : payload.service
+      ? [payload.service]
+      : null;
+    const rawTier = payload.serviceTier || payload.service_tier || payload.service?.id || '';
+    const rawName = payload.serviceName || payload.service_name || payload.service?.name || '';
+    const servicesList = normalizeServices(rawServices, rawTier, rawName);
+    const serviceTier = servicesList.map((s) => s.id).join('+');
+    const serviceName = servicesList.map((s) => s.name).join(' + ');
+    const servicesJson = JSON.stringify(servicesList);
     const normalizedAddonsList = normalizeAddons(payload.addons || []);
     const addonsJson = JSON.stringify(normalizedAddonsList);
-    const basePrice = Number(payload.service?.price || payload.basePrice || payload.totalAmount || 0);
-    const addonsPrice = normalizedAddonsList.reduce((acc, a) => acc + Number(a.price || 0), 0);
+    const servicesTotal = servicesList.reduce((acc, s) => acc + Number(s.price || 0), 0);
+    const basePrice = Number(payload.basePrice ?? servicesTotal);
+    const addonsPrice = Number(
+      payload.addonsPrice ?? normalizedAddonsList.reduce((acc, a) => acc + Number(a.price || 0), 0)
+    );
     const totalAmount = Number(payload.totalAmount || payload.totalPrice || basePrice + addonsPrice);
     let paymentMethod = (payload.paymentMethod || 'cash').toLowerCase();
     if (paymentMethod === 'ewallet') {
@@ -303,6 +316,7 @@ export async function createTransaction(req, res) {
       shoe_type: shoeType,
       service_tier: serviceTier,
       service_name: serviceName,
+      services: servicesJson,
       addons: addonsJson,
       base_price: basePrice,
       addons_price: addonsPrice,
@@ -319,8 +333,8 @@ export async function createTransaction(req, res) {
     if (db) {
       await db.query(
         `INSERT INTO transactions 
-         (id, order_id, kiosk_id, shoe_type, service_tier, service_name, addons, base_price, addons_price, total_amount, payment_method, payment_status, payment_ref, cleaning_status, started_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
+         (id, order_id, kiosk_id, shoe_type, service_tier, service_name, services, addons, base_price, addons_price, total_amount, payment_method, payment_status, payment_ref, cleaning_status, started_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW(), NOW())
          ON DUPLICATE KEY UPDATE payment_status=VALUES(payment_status), cleaning_status=VALUES(cleaning_status)`,
         [
           txId,
@@ -329,6 +343,7 @@ export async function createTransaction(req, res) {
           shoeType,
           serviceTier,
           serviceName,
+          servicesJson,
           addonsJson,
           basePrice,
           addonsPrice,
@@ -365,10 +380,11 @@ export async function createTransaction(req, res) {
         `Order #${orderId} (₱${totalAmount.toFixed(2)}) was cancelled at the kiosk before payment.`,
         { orderId, totalAmount, kioskId, cancelled: true }
       );
-    } else {
+    } else if (paymentStatus === 'paid') {
+      // Only a paid order is a sale; pending kiosk orders must not claim payment.
       sendPushNotification(
         '💰 New Transaction Paid',
-        `Order #${orderId} paid ₱${totalAmount.toFixed(2)} via ${paymentMethod.toUpperCase()}`,
+        `Order #${orderId} paid ₱${totalAmount.toFixed(2)} via ${paymentMethod === 'cash' ? 'COIN SLOT' : paymentMethod.toUpperCase()}`,
         { orderId, totalAmount, kioskId }
       );
     }

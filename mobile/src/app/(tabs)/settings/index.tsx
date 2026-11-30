@@ -323,7 +323,7 @@ export default function SettingsScreen() {
           <View style={styles.switchRow}>
             <View style={styles.switchTextCol}>
               <Text style={styles.switchTitle}>Low Consumables Warning</Text>
-              <Text style={styles.switchSub}>Water tank & detergent refill triggers</Text>
+              <Text style={styles.switchSub}>Disinfectant Water tank & detergent refill triggers deodorizer tank refill alerts</Text>
             </View>
             <Switch
               value={notifyRefills}
