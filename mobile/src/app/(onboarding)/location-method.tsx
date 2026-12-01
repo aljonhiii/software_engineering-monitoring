@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -9,23 +9,83 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import { useRouter } from 'expo-router';
+import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { Colors, Spacing } from '../../constants/theme';
+import { useAuth } from '../../context/AuthContext';
+import { getMachineStatusApi } from '../../api/machineApi';
+import { KioskTargetBadge } from '../../components/onboarding/KioskTargetBadge';
+import {
+  KioskLocationTarget,
+  isSettingsMode,
+  nextOnboardingTarget,
+  targetParams,
+} from '../../utils/kioskLocationFlow';
 
 export default function LocationMethodScreen() {
   const router = useRouter();
+  const { user } = useAuth();
+  const params = useLocalSearchParams<{
+    kioskId?: string;
+    kioskName?: string;
+    stepIndex?: string;
+    totalToSetup?: string;
+    mode?: string;
+    currentLat?: string;
+    currentLng?: string;
+  }>();
+  const settingsMode = isSettingsMode(params.mode);
+
   const [selectedMethod, setSelectedMethod] = useState<'gps' | 'manual'>('gps');
   const [isRequestingGps, setIsRequestingGps] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
 
+  // Which kiosk this run sets up. Settings (and the next onboarding step) pass it in;
+  // a fresh onboarding run looks up the first assigned kiosk that has no location yet.
+  const [target, setTarget] = useState<KioskLocationTarget>(() => ({
+    kioskId: params.kioskId,
+    kioskName: params.kioskName,
+    stepIndex: params.stepIndex,
+    totalToSetup: params.totalToSetup,
+    mode: settingsMode ? 'settings' : 'onboarding',
+  }));
+  const [isResolvingTarget, setIsResolvingTarget] = useState(!params.kioskId && !settingsMode);
+
+  useEffect(() => {
+    if (params.kioskId || settingsMode) return;
+    let active = true;
+    getMachineStatusApi()
+      .then((res) => {
+        if (!active || !res.success || !Array.isArray(res.kiosks)) return;
+        const next = nextOnboardingTarget(res.kiosks, user?.pendingLocationKioskIds);
+        if (next) setTarget(next);
+      })
+      .catch((err) => console.warn('[Onboarding] Could not load assigned kiosks:', err?.message))
+      .finally(() => {
+        if (active) setIsResolvingTarget(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [params.kioskId, settingsMode, user?.pendingLocationKioskIds]);
+
+  const forward = targetParams(target);
+  // When updating from Settings, open the map on the kiosk's saved spot.
+  const savedSpot =
+    params.currentLat && params.currentLng
+      ? { initialLat: params.currentLat, initialLng: params.currentLng }
+      : {};
+
+  const goToManualMap = () =>
+    router.push({
+      pathname: '/(onboarding)/map-select',
+      params: { ...forward, ...savedSpot, method: 'manual' },
+    });
+
   const handleContinue = async () => {
     if (selectedMethod === 'manual') {
-      router.push({
-        pathname: '/(onboarding)/map-select',
-        params: { method: 'manual' },
-      });
+      goToManualMap();
       return;
     }
 
@@ -42,14 +102,7 @@ export default function LocationMethodScreen() {
           'Permission Required',
           'GPS location access was not granted. You can still select your kiosk location manually on the map.',
           [
-            {
-              text: 'Select Manually',
-              onPress: () =>
-                router.push({
-                  pathname: '/(onboarding)/map-select',
-                  params: { method: 'manual' },
-                }),
-            },
+            { text: 'Select Manually', onPress: goToManualMap },
             { text: 'Cancel', style: 'cancel' },
           ]
         );
@@ -68,6 +121,7 @@ export default function LocationMethodScreen() {
       router.push({
         pathname: '/(onboarding)/map-select',
         params: {
+          ...forward,
           initialLat: String(lat),
           initialLng: String(lng),
           method: 'gps',
@@ -81,19 +135,20 @@ export default function LocationMethodScreen() {
         'GPS Service Unavailable',
         'Could not obtain an accurate GPS fix. You can pinpoint your kiosk location manually on the map.',
         [
-          {
-            text: 'Select Manually',
-            onPress: () =>
-              router.push({
-                pathname: '/(onboarding)/map-select',
-                params: { method: 'manual' },
-              }),
-          },
+          { text: 'Select Manually', onPress: goToManualMap },
           { text: 'Cancel', style: 'cancel' },
         ]
       );
     }
   };
+
+  // Settings always offers a way back; onboarding only when there is a previous screen.
+  const showBack = settingsMode || router.canGoBack();
+  const handleBack = () => {
+    if (router.canGoBack()) router.back();
+    else if (settingsMode) router.replace('/(tabs)/settings');
+  };
+  const hasSavedSpot = Boolean(params.currentLat && params.currentLng);
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -101,19 +156,35 @@ export default function LocationMethodScreen() {
       <View style={styles.container}>
         {/* Top Header with Safe Area Spacing - Lowered a bit */}
         <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => router.back()}
-            activeOpacity={0.7}
-          >
-            <Feather name="chevron-left" size={24} color="#1E293B" />
-          </TouchableOpacity>
+          {showBack && (
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={handleBack}
+              activeOpacity={0.7}
+            >
+              <Feather name="chevron-left" size={24} color="#1E293B" />
+            </TouchableOpacity>
+          )}
           <View style={styles.titleWrapper}>
-            <Text style={styles.screenTitle}>Kiosk Location</Text>
-            <Text style={styles.screenSubtitle}>
-              Let&apos;s find your kiosk&apos;s home. Register the physical location so
-              you can monitor and manage where your KixCleen machine operates.
+            <Text style={styles.screenTitle}>
+              {!settingsMode
+                ? 'Kiosk Location'
+                : hasSavedSpot
+                ? 'Update Kiosk Location'
+                : 'Set Kiosk Location'}
             </Text>
+            <Text style={styles.screenSubtitle}>
+              {!settingsMode
+                ? 'Let’s find your kiosk’s home. Register the physical location so you can monitor and manage where your KixCleen machine operates.'
+                : hasSavedSpot
+                ? 'Choose how to set this kiosk’s new location. It replaces the saved one on your dashboard and the public locator map.'
+                : 'This kiosk has no location yet. Register where it is installed so it appears on your dashboard and the public locator map.'}
+            </Text>
+            {isResolvingTarget ? (
+              <ActivityIndicator size="small" color={Colors.indigo} style={{ marginTop: 10 }} />
+            ) : (
+              <KioskTargetBadge {...target} />
+            )}
           </View>
           <View style={{ width: 36 }} />
         </View>
@@ -257,7 +328,7 @@ export default function LocationMethodScreen() {
             style={styles.pillButton}
             activeOpacity={0.85}
             onPress={handleContinue}
-            disabled={isRequestingGps}
+            disabled={isRequestingGps || isResolvingTarget}
           >
             {isRequestingGps ? (
               <ActivityIndicator size="small" color="#FFFFFF" />

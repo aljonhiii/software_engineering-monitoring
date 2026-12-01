@@ -24,6 +24,8 @@ import {
   findNearestBarangay,
 } from '../../constants/zamboangaBarangays';
 import { Colors, Spacing } from '../../constants/theme';
+import { KioskTargetBadge } from '../../components/onboarding/KioskTargetBadge';
+import { isSettingsMode, targetParams } from '../../utils/kioskLocationFlow';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -33,7 +35,20 @@ export default function MapSelectScreen() {
     initialLat?: string;
     initialLng?: string;
     method?: string;
+    kioskId?: string;
+    kioskName?: string;
+    stepIndex?: string;
+    totalToSetup?: string;
+    mode?: string;
   }>();
+  const target = {
+    kioskId: params.kioskId,
+    kioskName: params.kioskName,
+    stepIndex: params.stepIndex,
+    totalToSetup: params.totalToSetup,
+    mode: params.mode,
+  };
+  const settingsMode = isSettingsMode(params.mode);
 
   const initLat = params.initialLat ? parseFloat(params.initialLat) : 6.9214;
   const initLng = params.initialLng ? parseFloat(params.initialLng) : 122.0790;
@@ -93,6 +108,7 @@ export default function MapSelectScreen() {
     router.push({
       pathname: '/(onboarding)/confirm',
       params: {
+        ...targetParams(target),
         latitude: String(selectedLocation.latitude),
         longitude: String(selectedLocation.longitude),
         address: finalAddress,
@@ -125,8 +141,11 @@ export default function MapSelectScreen() {
           <View style={styles.titleWrapper}>
             <Text style={styles.screenTitle}>Set location</Text>
             <Text style={styles.screenSubtitle}>
-              Hi, please confirm your physical kiosk installation location in Zamboanga City.
+              {settingsMode
+                ? 'Move the pin to this kiosk’s new installation spot in Zamboanga City.'
+                : 'Hi, please confirm your physical kiosk installation location in Zamboanga City.'}
             </Text>
+            <KioskTargetBadge {...target} />
           </View>
           <View style={{ width: 36 }} />
         </View>

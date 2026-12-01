@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import bcrypt from 'bcryptjs';
 import {
   getDbConnection,
   memoryStore,
@@ -792,9 +793,16 @@ export async function createAdminBuyer(req, res) {
     const provisionedKiosks = [];
     const requestedKioskIds = Array.isArray(kioskIds) ? [...kioskIds.filter(Boolean)] : [];
 
-    const numToProvision = Math.max(
-      1,
-      Number(kioskCount) || (Array.isArray(dedicatedKiosks) && dedicatedKiosks.length > 0 ? dedicatedKiosks.length : 1)
+    // Every provisioned kiosk starts without coordinates, so the owner's app asks for
+    // each location during onboarding. Capped so a typo cannot create hundreds of kiosks.
+    const MAX_DEDICATED_KIOSKS = 50;
+    const numToProvision = Math.min(
+      MAX_DEDICATED_KIOSKS,
+      Math.max(
+        1,
+        Math.floor(Number(kioskCount)) ||
+          (Array.isArray(dedicatedKiosks) && dedicatedKiosks.length > 0 ? dedicatedKiosks.length : 1)
+      )
     );
 
     const shouldCreateDedicated = Boolean(
@@ -1752,6 +1760,411 @@ export async function updateAdminKioskPartsHealth(req, res) {
     });
   } catch (err) {
     console.error('[Admin] Error updating kiosk parts health:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Super Admin account management (Web Admin portal logins)
+// ---------------------------------------------------------------------------
+
+const SUPERADMIN_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const SUPERADMIN_MIN_PASSWORD = 6;
+
+function cleanNamePart(value) {
+  return String(value ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+}
+
+/** full_name is always rebuilt from the parts so the JWT, header and older screens keep working. */
+function buildFullName(firstName, middleName, lastName) {
+  return [firstName, middleName, lastName]
+    .map((s) => (s || '').trim())
+    .filter(Boolean)
+    .join(' ');
+}
+
+function sanitizeUsername(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 50);
+}
+
+/** Older accounts only have full_name: split it so the edit form still has something to show. */
+function splitLegacyFullName(fullName) {
+  const words = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return { firstName: '', middleName: '', lastName: '' };
+  if (words.length === 1) return { firstName: words[0], middleName: '', lastName: '' };
+  return { firstName: words.slice(0, -1).join(' '), middleName: '', lastName: words[words.length - 1] };
+}
+
+function formatSuperAdmin(u) {
+  const hasParts = Boolean(u.first_name || u.last_name);
+  const legacy = hasParts ? null : splitLegacyFullName(u.full_name);
+  const isActive = Boolean(Number(u.is_active ?? 1)) && u.account_status !== 'deactivated';
+  return {
+    id: u.id,
+    firstName: hasParts ? u.first_name || '' : legacy.firstName,
+    middleName: hasParts ? u.middle_name || '' : legacy.middleName,
+    lastName: hasParts ? u.last_name || '' : legacy.lastName,
+    fullName: u.full_name || '',
+    username: u.username,
+    email: u.email,
+    phone: u.phone || '',
+    isActive,
+    accountStatus: isActive ? 'active' : 'deactivated',
+    createdAt: u.created_at || null,
+    updatedAt: u.updated_at || u.created_at || null,
+  };
+}
+
+/** All user rows (with password hashes) plus the db handle, for uniqueness checks and guards. */
+async function loadUsersForSuperAdminOps() {
+  const db = await getDbConnection();
+  if (db) {
+    const [rows] = await db.query(
+      `SELECT id, username, email, password_hash, full_name, first_name, middle_name, last_name, phone,
+              role, is_active, account_status, created_at, updated_at
+       FROM users ORDER BY created_at ASC`
+    );
+    return { db, users: rows };
+  }
+  return { db: null, users: memoryStore.users };
+}
+
+function isActiveSuperAdmin(u) {
+  return u.role === 'superadmin' && Boolean(Number(u.is_active ?? 1)) && u.account_status !== 'deactivated';
+}
+
+function findIdentityConflict(users, { email, username }, ignoreId = null) {
+  return users.find(
+    (u) =>
+      u.id !== ignoreId &&
+      ((email && String(u.email || '').toLowerCase() === email) ||
+        (username && String(u.username || '').toLowerCase() === username))
+  );
+}
+
+/** Username from the email (or name) when the Super Admin leaves it blank, made unique. */
+function generateUniqueUsername(users, email, firstName, lastName) {
+  const base =
+    sanitizeUsername(String(email).split('@')[0]) ||
+    sanitizeUsername(`${firstName}.${lastName}`) ||
+    'superadmin';
+  const taken = new Set(users.map((u) => String(u.username || '').toLowerCase()));
+  if (!taken.has(base)) return base;
+  for (let i = 2; i < 1000; i++) {
+    const candidate = `${base}${i}`;
+    if (!taken.has(candidate)) return candidate;
+  }
+  return `${base}${Date.now().toString().slice(-5)}`;
+}
+
+function identityConflictMessage(conflict, email, username) {
+  const field =
+    String(conflict.email || '').toLowerCase() === email ? `email '${email}'` : `username '${username}'`;
+  return `An account with ${field} already exists.`;
+}
+
+/**
+ * GET /api/admin/superadmins
+ */
+export async function getAdminSuperAdmins(req, res) {
+  try {
+    const { users } = await loadUsersForSuperAdminOps();
+    const superAdmins = users.filter((u) => u.role === 'superadmin').map(formatSuperAdmin);
+    res.json({ success: true, count: superAdmins.length, superAdmins });
+  } catch (err) {
+    console.error('[Admin] Error listing super admins:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+/**
+ * POST /api/admin/superadmins
+ */
+export async function createAdminSuperAdmin(req, res) {
+  try {
+    const firstName = cleanNamePart(req.body.firstName);
+    const middleName = cleanNamePart(req.body.middleName);
+    const lastName = cleanNamePart(req.body.lastName);
+    const email = String(req.body.email ?? '').trim().toLowerCase();
+    const phone = String(req.body.phone ?? '').trim().slice(0, 30);
+    const password = String(req.body.password ?? '');
+
+    if (!firstName || !lastName || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'First name, last name, email address and password are required.',
+      });
+    }
+    if (!SUPERADMIN_EMAIL_REGEX.test(email)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+    }
+    if (password.length < SUPERADMIN_MIN_PASSWORD) {
+      return res.status(400).json({
+        success: false,
+        message: `Password must be at least ${SUPERADMIN_MIN_PASSWORD} characters.`,
+      });
+    }
+
+    const { db, users } = await loadUsersForSuperAdminOps();
+
+    let username = sanitizeUsername(req.body.username);
+    if (String(req.body.username ?? '').trim() && !username) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username can only contain letters, numbers, dots, dashes and underscores.',
+      });
+    }
+    if (!username) username = generateUniqueUsername(users, email, firstName, lastName);
+
+    const conflict = findIdentityConflict(users, { email, username });
+    if (conflict) {
+      return res.status(409).json({ success: false, message: identityConflictMessage(conflict, email, username) });
+    }
+
+    const id = `USR-SA-${Date.now().toString().slice(-8)}${Math.floor(10 + Math.random() * 90)}`;
+    const fullName = buildFullName(firstName, middleName, lastName);
+    const passwordHash = await bcrypt.hash(password, 10);
+
+    if (db) {
+      await db.query(
+        `INSERT INTO users
+         (id, username, email, password_hash, full_name, first_name, middle_name, last_name, phone,
+          company_name, role, is_active, account_status, onboarding_completed)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'KixCleen Systems HQ', 'superadmin', 1, 'active', 1)`,
+        [id, username, email, passwordHash, fullName, firstName, middleName || null, lastName, phone || null]
+      );
+    } else {
+      const nowIso = new Date().toISOString();
+      memoryStore.users.push({
+        id,
+        username,
+        email,
+        password_hash: passwordHash,
+        full_name: fullName,
+        first_name: firstName,
+        middle_name: middleName || null,
+        last_name: lastName,
+        phone: phone || null,
+        company_name: 'KixCleen Systems HQ',
+        role: 'superadmin',
+        is_active: 1,
+        account_status: 'active',
+        invite_token_hash: null,
+        invite_expires_at: null,
+        onboarding_completed: 1,
+        created_at: nowIso,
+        updated_at: nowIso,
+      });
+      saveMemoryStore();
+    }
+
+    const { users: refreshed } = await loadUsersForSuperAdminOps();
+    res.status(201).json({
+      success: true,
+      message: `Super Admin account created for ${fullName}.`,
+      superAdmin: formatSuperAdmin(refreshed.find((u) => u.id === id)),
+    });
+  } catch (err) {
+    console.error('[Admin] Error creating super admin:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+/**
+ * PUT /api/admin/superadmins/:id
+ */
+export async function updateAdminSuperAdmin(req, res) {
+  try {
+    const { id } = req.params;
+    const { db, users } = await loadUsersForSuperAdminOps();
+    const target = users.find((u) => u.id === id && u.role === 'superadmin');
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Super Admin account not found.' });
+    }
+
+    const current = formatSuperAdmin(target);
+    const pick = (key, fallback) => (req.body[key] !== undefined ? req.body[key] : fallback);
+
+    let firstName = cleanNamePart(pick('firstName', current.firstName));
+    let middleName = cleanNamePart(pick('middleName', current.middleName));
+    let lastName = cleanNamePart(pick('lastName', current.lastName));
+    // A plain fullName (older clients) is split when no name parts were sent.
+    if (req.body.fullName && req.body.firstName === undefined && req.body.lastName === undefined) {
+      ({ firstName, middleName, lastName } = splitLegacyFullName(req.body.fullName));
+    }
+    const email = String(pick('email', target.email) ?? '').trim().toLowerCase();
+    const username = sanitizeUsername(pick('username', target.username));
+    const phone = String(pick('phone', target.phone || '') ?? '').trim().slice(0, 30);
+    const password = req.body.password ? String(req.body.password) : '';
+
+    if (!firstName || !lastName) {
+      return res.status(400).json({ success: false, message: 'First name and last name are required.' });
+    }
+    if (!SUPERADMIN_EMAIL_REGEX.test(email)) {
+      return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+    }
+    if (!username) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username can only contain letters, numbers, dots, dashes and underscores.',
+      });
+    }
+    if (password && password.length < SUPERADMIN_MIN_PASSWORD) {
+      return res.status(400).json({
+        success: false,
+        message: `Password must be at least ${SUPERADMIN_MIN_PASSWORD} characters.`,
+      });
+    }
+
+    const conflict = findIdentityConflict(users, { email, username }, id);
+    if (conflict) {
+      return res.status(409).json({ success: false, message: identityConflictMessage(conflict, email, username) });
+    }
+
+    const fullName = buildFullName(firstName, middleName, lastName);
+    const passwordHash = password ? await bcrypt.hash(password, 10) : null;
+
+    if (db) {
+      await db.query(
+        `UPDATE users
+         SET full_name = ?, first_name = ?, middle_name = ?, last_name = ?, email = ?, username = ?, phone = ?,
+             password_hash = COALESCE(?, password_hash), updated_at = NOW()
+         WHERE id = ?`,
+        [fullName, firstName, middleName || null, lastName, email, username, phone || null, passwordHash, id]
+      );
+    } else {
+      target.full_name = fullName;
+      target.first_name = firstName;
+      target.middle_name = middleName || null;
+      target.last_name = lastName;
+      target.email = email;
+      target.username = username;
+      target.phone = phone || null;
+      if (passwordHash) target.password_hash = passwordHash;
+      target.updated_at = new Date().toISOString();
+      saveMemoryStore();
+    }
+
+    const { users: refreshed } = await loadUsersForSuperAdminOps();
+    res.json({
+      success: true,
+      message: `Super Admin account '${fullName}' updated.${password ? ' Password changed.' : ''}`,
+      superAdmin: formatSuperAdmin(refreshed.find((u) => u.id === id)),
+    });
+  } catch (err) {
+    console.error('[Admin] Error updating super admin:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+/**
+ * PATCH /api/admin/superadmins/:id/status
+ */
+export async function updateAdminSuperAdminStatus(req, res) {
+  try {
+    const { id } = req.params;
+    const { isActive } = req.body;
+    if (typeof isActive !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'isActive (boolean) is required.' });
+    }
+
+    const { db, users } = await loadUsersForSuperAdminOps();
+    const target = users.find((u) => u.id === id && u.role === 'superadmin');
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Super Admin account not found.' });
+    }
+
+    if (!isActive) {
+      if (id === req.user.id) {
+        return res.status(400).json({
+          success: false,
+          message: 'You cannot deactivate the account you are signed in with.',
+        });
+      }
+      const activeCount = users.filter(isActiveSuperAdmin).length;
+      if (isActiveSuperAdmin(target) && activeCount <= 1) {
+        return res.status(400).json({
+          success: false,
+          message: 'At least one active Super Admin account is required.',
+        });
+      }
+    }
+
+    const nextStatus = isActive ? 'active' : 'deactivated';
+    if (db) {
+      await db.query('UPDATE users SET is_active = ?, account_status = ?, updated_at = NOW() WHERE id = ?', [
+        isActive ? 1 : 0,
+        nextStatus,
+        id,
+      ]);
+    } else {
+      target.is_active = isActive ? 1 : 0;
+      target.account_status = nextStatus;
+      target.updated_at = new Date().toISOString();
+      saveMemoryStore();
+    }
+
+    const { users: refreshed } = await loadUsersForSuperAdminOps();
+    res.json({
+      success: true,
+      message: `Super Admin account '${target.full_name}' has been ${isActive ? 'activated' : 'deactivated'}.`,
+      superAdmin: formatSuperAdmin(refreshed.find((u) => u.id === id)),
+    });
+  } catch (err) {
+    console.error('[Admin] Error toggling super admin status:', err);
+    res.status(500).json({ success: false, message: 'Internal server error' });
+  }
+}
+
+/**
+ * DELETE /api/admin/superadmins/:id
+ */
+export async function deleteAdminSuperAdmin(req, res) {
+  try {
+    const { id } = req.params;
+    const { db, users } = await loadUsersForSuperAdminOps();
+    const target = users.find((u) => u.id === id && u.role === 'superadmin');
+    if (!target) {
+      return res.status(404).json({ success: false, message: 'Super Admin account not found.' });
+    }
+    if (id === req.user.id) {
+      return res.status(400).json({
+        success: false,
+        message: 'You cannot delete the account you are signed in with.',
+      });
+    }
+    const activeCount = users.filter(isActiveSuperAdmin).length;
+    if (isActiveSuperAdmin(target) && activeCount <= 1) {
+      return res.status(400).json({
+        success: false,
+        message: 'At least one active Super Admin account is required.',
+      });
+    }
+
+    if (db) {
+      try {
+        await db.query('DELETE FROM push_tokens WHERE user_id = ?', [id]);
+      } catch (_) {}
+      await db.query('DELETE FROM users WHERE id = ?', [id]);
+    } else {
+      memoryStore.users = memoryStore.users.filter((u) => u.id !== id);
+      if (Array.isArray(memoryStore.tokens)) {
+        memoryStore.tokens = memoryStore.tokens.filter((t) => t.user_id !== id);
+      }
+      saveMemoryStore();
+    }
+
+    res.json({
+      success: true,
+      message: `Super Admin account '${target.full_name}' (${target.email}) was deleted.`,
+      deletedId: id,
+    });
+  } catch (err) {
+    console.error('[Admin] Error deleting super admin:', err);
     res.status(500).json({ success: false, message: 'Internal server error' });
   }
 }

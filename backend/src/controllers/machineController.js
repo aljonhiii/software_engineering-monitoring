@@ -3,6 +3,7 @@ import {
   memoryStore,
   saveMemoryStore,
   getAuthorizedKioskIdsForUser,
+  getPendingLocationKioskIds,
   hasValidCoordinates,
 } from '../config/db.js';
 import {
@@ -463,20 +464,14 @@ export async function registerKioskLocation(req, res) {
       }
     }
 
+    // Save the coordinates on the submitted kiosk only.
     if (db) {
       await db.query(
-        `UPDATE kiosks 
-         SET latitude = ?, longitude = ?, address = ?, city = ?, location = ?, updated_at = NOW() 
+        `UPDATE kiosks
+         SET latitude = ?, longitude = ?, address = ?, city = ?, location = ?, updated_at = NOW()
          WHERE id = ?`,
         [numLat, numLng, cleanAddress, cleanCity, cleanLocation, targetKioskId]
       );
-      await db.query(
-        `UPDATE users 
-         SET onboarding_completed = 1, updated_at = NOW() 
-         WHERE id = ?`,
-        [userId]
-      );
-
       const [kRows] = await db.query('SELECT * FROM kiosks WHERE id = ? LIMIT 1', [targetKioskId]);
       if (kRows.length > 0) updatedKiosk = kRows[0];
     } else {
@@ -490,17 +485,55 @@ export async function registerKioskLocation(req, res) {
         kiosk.updated_at = new Date().toISOString();
         updatedKiosk = kiosk;
       }
-      const user = memoryStore.users.find((u) => u.id === userId);
-      if (user) {
-        user.onboarding_completed = 1;
-        user.updated_at = new Date().toISOString();
+    }
+
+    // Recalculate which assigned kiosks still need a location. Onboarding completes only
+    // once every kiosk has one, and stays completed for owners who already finished it.
+    const ownerKioskIds = (await getAuthorizedKioskIdsForUser(req.user)) || [];
+    const pendingLocationKioskIds = await getPendingLocationKioskIds(req.user, ownerKioskIds);
+
+    let alreadyCompleted = false;
+    if (db) {
+      const [uRows] = await db.query('SELECT onboarding_completed FROM users WHERE id = ? LIMIT 1', [userId]);
+      alreadyCompleted = Boolean(Number(uRows[0]?.onboarding_completed));
+    } else {
+      const u = memoryStore.users.find((row) => row.id === userId);
+      alreadyCompleted = u?.onboarding_completed === 1 || u?.onboarding_completed === true;
+    }
+    const onboardingCompleted = alreadyCompleted || pendingLocationKioskIds.length === 0;
+
+    if (onboardingCompleted && !alreadyCompleted) {
+      if (db) {
+        await db.query('UPDATE users SET onboarding_completed = 1, updated_at = NOW() WHERE id = ?', [userId]);
+      } else {
+        const u = memoryStore.users.find((row) => row.id === userId);
+        if (u) {
+          u.onboarding_completed = 1;
+          u.updated_at = new Date().toISOString();
+        }
       }
-      saveMemoryStore();
+    }
+    if (!db) saveMemoryStore();
+
+    const remainingCount = pendingLocationKioskIds.length;
+    let message;
+    if (alreadyCompleted) {
+      message = 'Kiosk location updated.';
+    } else if (onboardingCompleted) {
+      message = 'Kiosk location saved. Onboarding completed!';
+    } else {
+      message =
+        remainingCount === 1
+          ? 'Kiosk location saved. 1 more kiosk still needs a location.'
+          : `Kiosk location saved. ${remainingCount} more kiosks still need a location.`;
     }
 
     res.json({
       success: true,
-      message: 'Kiosk location successfully registered and onboarding completed!',
+      message,
+      onboardingCompleted,
+      pendingLocationKioskIds,
+      remainingCount,
       kiosk: {
         id: targetKioskId,
         name: updatedKiosk?.name || targetKioskId,
@@ -511,7 +544,6 @@ export async function registerKioskLocation(req, res) {
         city: cleanCity,
         location: cleanLocation,
       },
-      onboardingCompleted: true,
     });
   } catch (err) {
     console.error('[Machine] registerKioskLocation error:', err);

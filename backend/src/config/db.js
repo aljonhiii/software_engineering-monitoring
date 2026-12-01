@@ -628,6 +628,9 @@ async function ensureMySqlSchemaUpgraded(dbPool) {
     await dbPool.query(
       `ALTER TABLE transactions MODIFY COLUMN payment_status ENUM('pending', 'paid', 'failed', 'refunded', 'cancelled') DEFAULT 'pending'`
     );
+    await safeAddCol('users', 'first_name', 'VARCHAR(60) NULL AFTER full_name');
+    await safeAddCol('users', 'middle_name', 'VARCHAR(60) NULL AFTER first_name');
+    await safeAddCol('users', 'last_name', 'VARCHAR(60) NULL AFTER middle_name');
     await safeAddCol('users', 'phone', 'VARCHAR(30) NULL AFTER full_name');
     await safeAddCol('users', 'company_name', 'VARCHAR(120) NULL AFTER phone');
     await safeAddCol(
@@ -920,9 +923,39 @@ export function hasValidCoordinates(lat, lng) {
 }
 
 /**
+ * Ordered list of an owner's assigned kiosk IDs that still have no valid location
+ * coordinates. Superadmin/admin accounts never have pending kiosks.
+ */
+export async function getPendingLocationKioskIds(user, assignedKioskIds) {
+  if (!user) return [];
+  const normRole = normalizeUserRole(user.role);
+  if (normRole === 'superadmin' || normRole === 'admin') {
+    return [];
+  }
+  const kioskIds = assignedKioskIds !== undefined ? assignedKioskIds : await getAuthorizedKioskIdsForUser(user);
+  if (!kioskIds || kioskIds.length === 0) {
+    return [];
+  }
+  const db = await getDbConnection();
+  let kiosks;
+  if (db) {
+    const [rows] = await db.query('SELECT id, latitude, longitude FROM kiosks WHERE id IN (?)', [kioskIds]);
+    kiosks = rows;
+  } else {
+    kiosks = memoryStore.kiosks.filter((k) => kioskIds.includes(k.id));
+  }
+  // Keep the assignment order so the onboarding flow walks Kiosk 1, Kiosk 2, ...
+  return kioskIds.filter((id) => {
+    const k = kiosks.find((row) => row.id === id);
+    return !k || !hasValidCoordinates(k.latitude, k.longitude);
+  });
+}
+
+/**
  * Check whether an owner user has completed the kiosk onboarding setup.
- * Returns true for superadmin/admin or if user already marked onboarding_completed,
- * or if at least one of their assigned kiosks has registered coordinates.
+ * Returns true for superadmin/admin, or if the user already finished onboarding
+ * (so kiosks assigned later are set up from Settings instead), or once every
+ * assigned kiosk has registered coordinates.
  */
 export async function checkUserOnboardingStatus(user, assignedKioskIds) {
   if (!user) return true;
@@ -937,15 +970,6 @@ export async function checkUserOnboardingStatus(user, assignedKioskIds) {
   if (!kioskIds || kioskIds.length === 0) {
     return false;
   }
-  const db = await getDbConnection();
-  if (db) {
-    const [rows] = await db.query(
-      'SELECT latitude, longitude FROM kiosks WHERE id IN (?) LIMIT 10',
-      [kioskIds]
-    );
-    return rows.some((k) => hasValidCoordinates(k.latitude, k.longitude));
-  } else {
-    const kiosks = memoryStore.kiosks.filter((k) => kioskIds.includes(k.id));
-    return kiosks.some((k) => hasValidCoordinates(k.latitude, k.longitude));
-  }
+  const pending = await getPendingLocationKioskIds(user, kioskIds);
+  return pending.length === 0;
 }

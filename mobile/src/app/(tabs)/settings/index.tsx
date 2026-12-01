@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,7 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Spacing, BorderRadius, Shadows } from '../../../constants/theme';
 import { useAuth } from '../../../context/AuthContext';
@@ -22,6 +22,7 @@ import { ScreenHeader } from '../../../components/common/ScreenHeader';
 import { Card } from '../../../components/common/Card';
 import { StatusBadge } from '../../../components/common/StatusBadge';
 import { PrimaryButton } from '../../../components/common/PrimaryButton';
+import { kioskHasLocation } from '../../../utils/kioskLocationFlow';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -47,19 +48,37 @@ export default function SettingsScreen() {
     setNotifyRefills,
   } = useNotifications();
 
-  useEffect(() => {
-    let isMounted = true;
-    getMachineStatusApi()
-      .then((res) => {
-        if (isMounted && res.success && Array.isArray(res.kiosks)) {
-          setKiosks(res.kiosks);
-        }
-      })
-      .catch((err) => console.warn('[Settings] Failed to fetch kiosks:', err.message));
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  // Reload on every focus so a location saved from the kiosk location flow shows right away.
+  useFocusEffect(
+    useCallback(() => {
+      let isMounted = true;
+      getMachineStatusApi()
+        .then((res) => {
+          if (isMounted && res.success && Array.isArray(res.kiosks)) {
+            setKiosks(res.kiosks);
+          }
+        })
+        .catch((err) => console.warn('[Settings] Failed to fetch kiosks:', err.message));
+      return () => {
+        isMounted = false;
+      };
+    }, [])
+  );
+
+  const openLocationFlow = (kiosk: KioskMachine) => {
+    const hasLocation = kioskHasLocation(kiosk);
+    router.push({
+      pathname: '/(onboarding)/location-method',
+      params: {
+        mode: 'settings',
+        kioskId: kiosk.id,
+        kioskName: kiosk.name,
+        ...(hasLocation
+          ? { currentLat: String(kiosk.latitude), currentLng: String(kiosk.longitude) }
+          : {}),
+      },
+    });
+  };
 
   const handlePasswordSubmit = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
@@ -168,6 +187,10 @@ export default function SettingsScreen() {
                   : kiosk.status === 'maintenance'
                   ? '#FDE68A'
                   : '#E2E8F0';
+              const hasLocation = kioskHasLocation(kiosk);
+              const savedAddress = [kiosk.address || kiosk.location, kiosk.city]
+                .filter(Boolean)
+                .join(', ');
 
               return (
                 <View key={kiosk.id} style={styles.kioskItemBlock}>
@@ -195,16 +218,48 @@ export default function SettingsScreen() {
                       </Text>
                     </View>
 
+                    {/* Registered location, or a clear warning when it is missing */}
+                    {hasLocation ? (
+                      <View style={styles.locationRow}>
+                        <Ionicons name="location" size={13} color="#0284C7" />
+                        <Text style={styles.locationText} numberOfLines={2}>
+                          {savedAddress || 'Location registered'}
+                        </Text>
+                      </View>
+                    ) : (
+                      <View style={styles.locationMissingBadge}>
+                        <Ionicons name="alert-circle" size={13} color="#B45309" />
+                        <Text style={styles.locationMissingText}>Location Not Set</Text>
+                      </View>
+                    )}
+
                     {/* Dedicated Action Button Row */}
-                    <TouchableOpacity
-                      style={styles.viewTxBtn}
-                      onPress={() => router.push(`/(tabs)/transactions?kioskId=${kiosk.id}` as any)}
-                      activeOpacity={0.7}
-                    >
-                      <Ionicons name="receipt-outline" size={13} color="#475569" />
-                      <Text style={styles.viewTxBtnText}>View Transactions</Text>
-                      <Ionicons name="arrow-forward" size={12} color="#475569" />
-                    </TouchableOpacity>
+                    <View style={styles.kioskActionsRow}>
+                      <TouchableOpacity
+                        style={styles.viewTxBtn}
+                        onPress={() => router.push(`/(tabs)/transactions?kioskId=${kiosk.id}` as any)}
+                        activeOpacity={0.7}
+                      >
+                        <Ionicons name="receipt-outline" size={13} color="#475569" />
+                        <Text style={styles.viewTxBtnText}>View Transactions</Text>
+                        <Ionicons name="arrow-forward" size={12} color="#475569" />
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={hasLocation ? styles.viewTxBtn : styles.setLocationBtn}
+                        onPress={() => openLocationFlow(kiosk)}
+                        activeOpacity={0.75}
+                      >
+                        <Ionicons
+                          name={hasLocation ? 'create-outline' : 'location-outline'}
+                          size={13}
+                          color={hasLocation ? '#475569' : '#FFFFFF'}
+                        />
+                        <Text style={hasLocation ? styles.viewTxBtnText : styles.setLocationBtnText}>
+                          {hasLocation ? 'Update Location' : 'Set Location'}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 </View>
               );
@@ -522,6 +577,61 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '600',
     color: '#0F172A',
+  },
+  kioskActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+  },
+  setLocationBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 5,
+    backgroundColor: '#0284C7',
+    borderWidth: 1,
+    borderColor: '#0284C7',
+    borderRadius: BorderRadius.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginTop: 4,
+    ...Shadows.small,
+  },
+  setLocationBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 5,
+    marginTop: 2,
+  },
+  locationText: {
+    flex: 1,
+    fontSize: 11,
+    lineHeight: 15,
+    color: '#475569',
+  },
+  locationMissingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: BorderRadius.pill,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+  },
+  locationMissingText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#B45309',
   },
   emptyKioskBox: {
     alignItems: 'center',

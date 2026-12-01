@@ -11,6 +11,8 @@ export interface User {
   accountStatus?: string;
   assignedKioskIds?: string[] | null;
   onboardingCompleted?: boolean;
+  /** Assigned kiosks that still have no location, in assignment order. */
+  pendingLocationKioskIds?: string[];
   createdAt?: string;
 }
 

@@ -13,18 +13,25 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { registerKioskLocationApi } from '../../api/machineApi';
+import { getMachineStatusApi, registerKioskLocationApi } from '../../api/machineApi';
 import { useAuth } from '../../context/AuthContext';
 import {
   InteractiveKioskMap,
 } from '../../components/map/InteractiveKioskMap';
+import { KioskTargetBadge } from '../../components/onboarding/KioskTargetBadge';
 import { Colors, Spacing } from '../../constants/theme';
+import {
+  KioskLocationTarget,
+  isSettingsMode,
+  nextOnboardingTarget,
+  targetParams,
+} from '../../utils/kioskLocationFlow';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function ConfirmLocationScreen() {
   const router = useRouter();
-  const { user, completeOnboarding } = useAuth();
+  const { completeOnboarding, refreshUser } = useAuth();
   const params = useLocalSearchParams<{
     latitude: string;
     longitude: string;
@@ -33,7 +40,20 @@ export default function ConfirmLocationScreen() {
     city?: string;
     locationName?: string;
     method?: string;
+    kioskId?: string;
+    kioskName?: string;
+    stepIndex?: string;
+    totalToSetup?: string;
+    mode?: string;
   }>();
+  const target: KioskLocationTarget = {
+    kioskId: params.kioskId,
+    kioskName: params.kioskName,
+    stepIndex: params.stepIndex,
+    totalToSetup: params.totalToSetup,
+    mode: params.mode,
+  };
+  const settingsMode = isSettingsMode(params.mode);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -45,7 +65,40 @@ export default function ConfirmLocationScreen() {
   const city = params.city || 'Zamboanga City';
   const locationName = params.locationName || `${address}, Brgy. ${barangay}`;
   const method = params.method || 'manual';
-  const assignedKioskId = user?.assignedKioskIds?.[0] || 'KIOSK-01-MAIN';
+  const kioskLabel = params.kioskName || params.kioskId || 'your kiosk';
+
+  /** Onboarding: more kiosks still need a location, so open the flow for the next one. */
+  const goToNextPendingKiosk = async (pendingIds: string[]) => {
+    let next: KioskLocationTarget | null = null;
+    try {
+      const status = await getMachineStatusApi();
+      if (status.success && Array.isArray(status.kiosks)) {
+        next = nextOnboardingTarget(status.kiosks, pendingIds);
+      }
+    } catch (err: any) {
+      console.warn('[Onboarding] Could not load the next kiosk:', err?.message);
+    }
+    if (!next) {
+      const total = Number(params.totalToSetup) || 0;
+      next = {
+        kioskId: pendingIds[0],
+        stepIndex: total ? String(total - pendingIds.length + 1) : undefined,
+        totalToSetup: total ? String(total) : undefined,
+        mode: 'onboarding',
+      };
+    }
+
+    // Start the next kiosk on a fresh stack so Back cannot resubmit the previous one.
+    if (router.canDismiss()) router.dismissAll();
+    router.replace({ pathname: '/(onboarding)/location-method', params: targetParams(next) });
+
+    const savedStep = Number(params.stepIndex) || Number(next.stepIndex) - 1;
+    const total = Number(next.totalToSetup) || Number(params.totalToSetup);
+    Alert.alert(
+      savedStep > 0 && total > 0 ? `Location Saved (${savedStep} of ${total})` : 'Location Saved',
+      `Next, set the location for ${next.kioskName || next.kioskId}.`
+    );
+  };
 
   const handleConfirmLocation = async () => {
     setIsSubmitting(true);
@@ -53,7 +106,7 @@ export default function ConfirmLocationScreen() {
 
     try {
       const res = await registerKioskLocationApi({
-        kioskId: assignedKioskId,
+        kioskId: params.kioskId || undefined,
         latitude,
         longitude,
         address,
@@ -62,26 +115,35 @@ export default function ConfirmLocationScreen() {
         locationName,
       });
 
-      setIsSubmitting(false);
-
-      if (res.success) {
-        completeOnboarding(res.kiosk);
-
-        Alert.alert(
-          'Kiosk Location Confirmed! 🎉',
-          `Your KixCleen kiosk location has been successfully registered at ${address}, Zamboanga City. Welcome to your owner monitoring dashboard!`,
-          [
-            {
-              text: 'Open Dashboard',
-              onPress: () => {
-                router.replace('/(tabs)');
-              },
-            },
-          ]
-        );
-      } else {
+      if (!res.success) {
+        setIsSubmitting(false);
         setErrorMessage(res.message || 'Failed to register kiosk location. Please try again.');
+        return;
       }
+
+      await refreshUser();
+      setIsSubmitting(false);
+      const pendingIds = res.pendingLocationKioskIds || [];
+
+      if (settingsMode) {
+        router.dismissTo('/(tabs)/settings');
+        Alert.alert('Location Updated', `${kioskLabel} is now registered at ${address}, ${city}.`);
+        return;
+      }
+
+      if (pendingIds.length > 0) {
+        await goToNextPendingKiosk(pendingIds);
+        return;
+      }
+
+      completeOnboarding(res.kiosk);
+      router.replace('/(tabs)');
+      Alert.alert(
+        'Kiosk Location Confirmed! 🎉',
+        Number(params.totalToSetup) > 1
+          ? `All ${params.totalToSetup} of your KixCleen kiosks now have a registered location. Welcome to your owner monitoring dashboard!`
+          : `Your KixCleen kiosk location has been successfully registered at ${address}, Zamboanga City. Welcome to your owner monitoring dashboard!`
+      );
     } catch (err: any) {
       setIsSubmitting(false);
       console.error('Error confirming kiosk location:', err);
@@ -109,6 +171,7 @@ export default function ConfirmLocationScreen() {
             <Text style={styles.screenSubtitle}>
               Review your selected installation site. Make sure everything is correct before saving.
             </Text>
+            <KioskTargetBadge {...target} />
           </View>
           <View style={{ width: 36 }} />
         </View>
@@ -198,7 +261,9 @@ export default function ConfirmLocationScreen() {
             {isSubmitting ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
             ) : (
-              <Text style={styles.pillButtonText}>Confirm Location</Text>
+              <Text style={styles.pillButtonText}>
+                {settingsMode ? 'Save Location' : 'Confirm Location'}
+              </Text>
             )}
           </TouchableOpacity>
 

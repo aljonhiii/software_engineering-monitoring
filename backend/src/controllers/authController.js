@@ -7,6 +7,7 @@ import {
   saveMemoryStore,
   getAuthorizedKioskIdsForUser,
   checkUserOnboardingStatus,
+  getPendingLocationKioskIds,
 } from '../config/db.js';
 import { maskEmailHalf, sendPasswordResetEmail } from '../services/emailService.js';
 
@@ -102,6 +103,7 @@ export async function login(req, res) {
 
     const assignedKioskIds = await getAuthorizedKioskIdsForUser(user);
     const onboardingCompleted = await checkUserOnboardingStatus(user, assignedKioskIds);
+    const pendingLocationKioskIds = await getPendingLocationKioskIds(user, assignedKioskIds);
 
     // Generate JWT
     const token = jwt.sign(
@@ -131,6 +133,7 @@ export async function login(req, res) {
         accountStatus: user.account_status || 'active',
         assignedKioskIds,
         onboardingCompleted,
+        pendingLocationKioskIds,
       },
     });
   } catch (err) {
@@ -147,7 +150,7 @@ export async function getMe(req, res) {
 
     if (db) {
       const [rows] = await db.query(
-        'SELECT id, username, email, full_name, phone, company_name, role, is_active, account_status, created_at FROM users WHERE id = ? LIMIT 1',
+        'SELECT id, username, email, full_name, first_name, middle_name, last_name, phone, company_name, role, is_active, account_status, onboarding_completed, created_at FROM users WHERE id = ? LIMIT 1',
         [userId]
       );
       if (rows.length > 0) user = rows[0];
@@ -161,6 +164,7 @@ export async function getMe(req, res) {
 
     const assignedKioskIds = await getAuthorizedKioskIdsForUser(user);
     const onboardingCompleted = await checkUserOnboardingStatus(user, assignedKioskIds);
+    const pendingLocationKioskIds = await getPendingLocationKioskIds(user, assignedKioskIds);
 
     res.json({
       success: true,
@@ -169,12 +173,16 @@ export async function getMe(req, res) {
         username: user.username,
         email: user.email,
         fullName: user.full_name,
+        firstName: user.first_name || null,
+        middleName: user.middle_name || null,
+        lastName: user.last_name || null,
         phone: user.phone || null,
         companyName: user.company_name || null,
         role: user.role,
         accountStatus: user.account_status || 'active',
         assignedKioskIds,
         onboardingCompleted,
+        pendingLocationKioskIds,
         createdAt: user.created_at,
       },
     });
@@ -464,6 +472,7 @@ export async function completeAccountSetup(req, res) {
     const assignedKioskIds = await getAuthorizedKioskIdsForUser(user);
     const assignedKiosks = await resolveAssignedKiosksList(assignedKioskIds);
     const onboardingCompleted = await checkUserOnboardingStatus(user, assignedKioskIds);
+    const pendingLocationKioskIds = await getPendingLocationKioskIds(user, assignedKioskIds);
 
     const jwtToken = jwt.sign(
       {
@@ -492,6 +501,7 @@ export async function completeAccountSetup(req, res) {
         assignedKioskIds: assignedKioskIds || [],
         assignedKiosks: assignedKiosks || [],
         onboardingCompleted,
+        pendingLocationKioskIds,
       },
     });
   } catch (err) {

@@ -23,6 +23,8 @@ export async function registerKioskLocationApi(
     location?: string;
   };
   onboardingCompleted?: boolean;
+  pendingLocationKioskIds?: string[];
+  remainingCount?: number;
 }> {
   const send = () =>
     apiClient('/machine/register-location', {

@@ -19,6 +19,11 @@ import {
   updateInquiryStatus,
   deleteInquiry,
   updateAdminKioskPartsHealth,
+  getAdminSuperAdmins,
+  createAdminSuperAdmin,
+  updateAdminSuperAdmin,
+  updateAdminSuperAdminStatus,
+  deleteAdminSuperAdmin,
 } from '../controllers/adminController.js';
 import {
   getAdminShoeTypes,
@@ -57,6 +62,13 @@ router.put('/buyers/:id', updateAdminBuyer);
 router.patch('/buyers/:id/status', updateAdminBuyerStatus);
 router.delete('/buyers/:id', deleteAdminBuyer);
 router.post('/buyers/:id/invite', generateBuyerInvite);
+
+// Super Admin accounts (Web Admin portal logins)
+router.get('/superadmins', getAdminSuperAdmins);
+router.post('/superadmins', createAdminSuperAdmin);
+router.put('/superadmins/:id', updateAdminSuperAdmin);
+router.patch('/superadmins/:id/status', updateAdminSuperAdminStatus);
+router.delete('/superadmins/:id', deleteAdminSuperAdmin);
 
 // Kiosk Ownership Assignment Management
 router.get('/assignments', getAdminAssignments);
