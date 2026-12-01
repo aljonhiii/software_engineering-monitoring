@@ -87,9 +87,13 @@ export async function getSalesReports(req, res) {
       shoeTypeStats[type] = (shoeTypeStats[type] || 0) + 1;
     });
 
-    // 3. Service breakdown: one entry per order combination, plus per-lane and add-on counts
-    const serviceStats = { Disinfectant: 0, Deodorizer: 0, 'Disinfectant + Deodorizer': 0 };
-    const cleaningLaneStats = { Disinfectant: 0, Deodorizer: 0 };
+    // 3. Service breakdown: one entry per order combination, plus per-service and add-on counts
+    const serviceStats = {
+      'Brush Cleaning': 0,
+      'Sanitizing & Deodorizing': 0,
+      'Brush Cleaning + Sanitizing & Deodorizing': 0,
+    };
+    const cleaningLaneStats = { 'Brush Cleaning': 0, 'Sanitizing & Deodorizing': 0 };
     const addonStats = { Dryer: 0 };
     allTransactions.forEach((t) => {
       const services = normalizeServices(t.services, t.service_tier, t.service_name);

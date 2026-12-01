@@ -95,7 +95,7 @@ export default function ConfirmLocationScreen() {
     const savedStep = Number(params.stepIndex) || Number(next.stepIndex) - 1;
     const total = Number(next.totalToSetup) || Number(params.totalToSetup);
     Alert.alert(
-      savedStep > 0 && total > 0 ? `Location Saved (${savedStep} of ${total})` : 'Location Saved',
+      savedStep > 0 && total > 1 ? `Location Saved (${savedStep} of ${total})` : 'Location Saved',
       `Next, set the location for ${next.kioskName || next.kioskId}.`
     );
   };
@@ -139,10 +139,10 @@ export default function ConfirmLocationScreen() {
       completeOnboarding(res.kiosk);
       router.replace('/(tabs)');
       Alert.alert(
-        'Kiosk Location Confirmed! 🎉',
+        'Location Saved',
         Number(params.totalToSetup) > 1
-          ? `All ${params.totalToSetup} of your KixCleen kiosks now have a registered location. Welcome to your owner monitoring dashboard!`
-          : `Your KixCleen kiosk location has been successfully registered at ${address}, Zamboanga City. Welcome to your owner monitoring dashboard!`
+          ? `All ${params.totalToSetup} kiosk locations have been saved.`
+          : `Your kiosk location at ${address}, ${city} has been saved.`
       );
     } catch (err: any) {
       setIsSubmitting(false);

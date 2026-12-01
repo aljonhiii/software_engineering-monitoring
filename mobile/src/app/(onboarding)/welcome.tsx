@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
+  ActivityIndicator,
+  Alert,
   Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -12,17 +14,38 @@ import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { KixCleenLogo } from '../../components/common/KixCleenLogo';
 import { Colors, Spacing } from '../../constants/theme';
+import { useAuth } from '../../context/AuthContext';
+import { skipKioskLocationSetupApi } from '../../api/machineApi';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const FEATURES = [
-  { icon: 'activity' as const, label: 'Real-time kiosk monitoring' },
-  { icon: 'map-pin' as const, label: 'Location management' },
-  { icon: 'bar-chart-2' as const, label: 'Revenue & usage tracking' },
+  { icon: 'activity' as const, label: 'Live kiosk status and health' },
+  { icon: 'map-pin' as const, label: 'Kiosk location setup anytime' },
+  { icon: 'bar-chart-2' as const, label: 'Daily sales and order tracking' },
 ];
 
 export default function WelcomeScreen() {
   const router = useRouter();
+  const { completeOnboarding, refreshUser } = useAuth();
+  const [isSkipping, setIsSkipping] = useState(false);
+
+  const handleSkipForNow = async () => {
+    setIsSkipping(true);
+    try {
+      await skipKioskLocationSetupApi();
+      completeOnboarding();
+      await refreshUser();
+      router.replace('/(tabs)');
+    } catch (err: any) {
+      Alert.alert(
+        'Could not skip right now',
+        err?.message || 'Please check your connection and try again.'
+      );
+    } finally {
+      setIsSkipping(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -40,11 +63,9 @@ export default function WelcomeScreen() {
 
         {/* Text Section */}
         <View style={styles.textSection}>
-          <Text style={styles.title}>Let&apos;s get started</Text>
+          <Text style={styles.title}>Welcome to KixCleen</Text>
           <Text style={styles.subtitle}>
-            Your KixCleen journey starts here. Manage your kiosk, monitor its
-            activity, and keep your shoe-cleaning business connected wherever you
-            go.
+            Monitor your kiosk status, track daily sales, and manage your machine right from your phone.
           </Text>
         </View>
 
@@ -67,14 +88,28 @@ export default function WelcomeScreen() {
           <View style={styles.dot} />
         </View>
 
-        {/* Bottom Section with Stadium Pill Button */}
+        {/* Bottom Section with Stadium Pill Button + Skip Option */}
         <View style={styles.bottomSection}>
           <TouchableOpacity
             style={styles.pillButton}
             activeOpacity={0.85}
+            disabled={isSkipping}
             onPress={() => router.push('/(onboarding)/location-method')}
           >
-            <Text style={styles.pillButtonText}>Get Started</Text>
+            <Text style={styles.pillButtonText}>Set Up Location</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={styles.skipButton}
+            activeOpacity={0.7}
+            disabled={isSkipping}
+            onPress={handleSkipForNow}
+          >
+            {isSkipping ? (
+              <ActivityIndicator size="small" color="#64748B" />
+            ) : (
+              <Text style={styles.skipButtonText}>Skip for now</Text>
+            )}
           </TouchableOpacity>
 
           {/* Clean Home Indicator Bar */}
@@ -200,11 +235,23 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.2,
   },
+  skipButton: {
+    width: '100%',
+    height: 44,
+    marginTop: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipButtonText: {
+    color: '#64748B',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   homeIndicator: {
     width: 134,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#E2E8F0',
-    marginTop: 18,
+    marginTop: 10,
   },
 });

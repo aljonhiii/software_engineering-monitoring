@@ -208,13 +208,28 @@ export async function getAdminOverview(req, res) {
     const totalRevenue = completedTx.reduce((sum, t) => sum + Number(t.total_amount || 0), 0);
     const totalOrders = completedTx.length;
 
-    // Cleaning lanes per order: Disinfectant only, Deodorizer only, or both (combo)
-    const serviceDistribution = { disinfectant: 0, deodorizer: 0, combo: 0, dryerAddon: 0 };
+    // Cleaning services per order: Brush Cleaning, Sanitizing & Deodorizing, or both (combo)
+    const serviceDistribution = {
+      brush: 0,
+      sanitizing: 0,
+      disinfectant: 0,
+      deodorizer: 0,
+      combo: 0,
+      dryerAddon: 0,
+    };
     for (const t of completedTx) {
       const ids = normalizeServices(t.services, t.service_tier, t.service_name).map((sv) => sv.id);
-      if (ids.includes('disinfectant') && ids.includes('deodorizer')) serviceDistribution.combo += 1;
-      else if (ids.includes('deodorizer')) serviceDistribution.deodorizer += 1;
-      else serviceDistribution.disinfectant += 1;
+      if (ids.includes('brush') && ids.includes('sanitizing')) {
+        serviceDistribution.combo += 1;
+      } else if (ids.includes('brush')) {
+        serviceDistribution.brush += 1;
+      } else {
+        serviceDistribution.sanitizing += 1;
+      }
+      if (ids.includes('sanitizing')) {
+        serviceDistribution.disinfectant += 1;
+        serviceDistribution.deodorizer += 1;
+      }
       if (normalizeAddons(t.addons).length > 0) serviceDistribution.dryerAddon += 1;
     }
 

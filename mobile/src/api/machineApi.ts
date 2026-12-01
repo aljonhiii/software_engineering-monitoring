@@ -44,3 +44,15 @@ export async function registerKioskLocationApi(
     return send();
   }
 }
+
+export async function skipKioskLocationSetupApi(): Promise<{
+  success: boolean;
+  message: string;
+  onboardingCompleted?: boolean;
+  pendingLocationKioskIds?: string[];
+}> {
+  return apiClient('/machine/skip-location', {
+    method: 'POST',
+    body: JSON.stringify({}),
+  });
+}

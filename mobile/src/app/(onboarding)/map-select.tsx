@@ -5,6 +5,7 @@ import {
   TextInput,
   StyleSheet,
   TouchableOpacity,
+  ActivityIndicator,
   Alert,
   Dimensions,
 } from 'react-native';
@@ -26,11 +27,15 @@ import {
 import { Colors, Spacing } from '../../constants/theme';
 import { KioskTargetBadge } from '../../components/onboarding/KioskTargetBadge';
 import { isSettingsMode, targetParams } from '../../utils/kioskLocationFlow';
+import { useAuth } from '../../context/AuthContext';
+import { skipKioskLocationSetupApi } from '../../api/machineApi';
 
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 export default function MapSelectScreen() {
   const router = useRouter();
+  const { completeOnboarding, refreshUser } = useAuth();
+  const [isSkipping, setIsSkipping] = useState(false);
   const params = useLocalSearchParams<{
     initialLat?: string;
     initialLng?: string;
@@ -122,8 +127,25 @@ export default function MapSelectScreen() {
     });
   };
 
+  const handleSkip = async () => {
+    setIsSkipping(true);
+    try {
+      await skipKioskLocationSetupApi();
+      completeOnboarding();
+      await refreshUser();
+      router.replace('/(tabs)');
+    } catch (err: any) {
+      Alert.alert(
+        'Could not skip right now',
+        err?.message || 'Please check your connection and try again.'
+      );
+    } finally {
+      setIsSkipping(false);
+    }
+  };
+
   // Dynamic map height so all elements fit cleanly without scrolling
-  const mapHeight = SCREEN_HEIGHT > 780 ? 300 : SCREEN_HEIGHT > 680 ? 250 : 200;
+  const mapHeight = SCREEN_HEIGHT > 780 ? 280 : SCREEN_HEIGHT > 680 ? 235 : 190;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
@@ -142,8 +164,8 @@ export default function MapSelectScreen() {
             <Text style={styles.screenTitle}>Set location</Text>
             <Text style={styles.screenSubtitle}>
               {settingsMode
-                ? 'Move the pin to this kiosk’s new installation spot in Zamboanga City.'
-                : 'Hi, please confirm your physical kiosk installation location in Zamboanga City.'}
+                ? 'Move the pin to the new location in Zamboanga City.'
+                : 'Move the pin to where your kiosk is placed in Zamboanga City.'}
             </Text>
             <KioskTargetBadge {...target} />
           </View>
@@ -197,23 +219,40 @@ export default function MapSelectScreen() {
           </View>
         </View>
 
-        {/* Bottom Section (Matching Step 1 and Step 2) */}
+        {/* Bottom Section */}
         <View style={styles.bottomSection}>
-          {/* 3 Minimal Carousel Dots (Third Dot Active) */}
-          <View style={styles.dotsRow}>
-            <View style={styles.dot} />
-            <View style={styles.dot} />
-            <View style={[styles.dot, styles.dotActive]} />
-          </View>
+          {!settingsMode && (
+            <View style={styles.dotsRow}>
+              <View style={styles.dot} />
+              <View style={styles.dot} />
+              <View style={[styles.dot, styles.dotActive]} />
+            </View>
+          )}
 
           {/* Stadium Pill Button */}
           <TouchableOpacity
             style={styles.pillButton}
             onPress={handleProceed}
+            disabled={isSkipping}
             activeOpacity={0.85}
           >
             <Text style={styles.pillButtonText}>Set My Location</Text>
           </TouchableOpacity>
+
+          {!settingsMode && (
+            <TouchableOpacity
+              style={styles.skipButton}
+              onPress={handleSkip}
+              disabled={isSkipping}
+              activeOpacity={0.7}
+            >
+              {isSkipping ? (
+                <ActivityIndicator size="small" color="#64748B" />
+              ) : (
+                <Text style={styles.skipButtonText}>Skip for now</Text>
+              )}
+            </TouchableOpacity>
+          )}
 
           {/* Clean Home Indicator Bar */}
           <View style={styles.homeIndicator} />
@@ -372,11 +411,23 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.2,
   },
+  skipButton: {
+    width: '100%',
+    height: 40,
+    marginTop: 6,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipButtonText: {
+    color: '#64748B',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   homeIndicator: {
     width: 134,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#E2E8F0',
-    marginTop: 18,
+    marginTop: 8,
   },
 });

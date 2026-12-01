@@ -14,7 +14,7 @@ import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import { Colors, Spacing } from '../../constants/theme';
 import { useAuth } from '../../context/AuthContext';
-import { getMachineStatusApi } from '../../api/machineApi';
+import { getMachineStatusApi, skipKioskLocationSetupApi } from '../../api/machineApi';
 import { KioskTargetBadge } from '../../components/onboarding/KioskTargetBadge';
 import {
   KioskLocationTarget,
@@ -25,7 +25,7 @@ import {
 
 export default function LocationMethodScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, completeOnboarding, refreshUser } = useAuth();
   const params = useLocalSearchParams<{
     kioskId?: string;
     kioskName?: string;
@@ -39,6 +39,7 @@ export default function LocationMethodScreen() {
 
   const [selectedMethod, setSelectedMethod] = useState<'gps' | 'manual'>('gps');
   const [isRequestingGps, setIsRequestingGps] = useState(false);
+  const [isSkipping, setIsSkipping] = useState(false);
   const [gpsError, setGpsError] = useState<string | null>(null);
 
   // Which kiosk this run sets up. Settings (and the next onboarding step) pass it in;
@@ -148,6 +149,22 @@ export default function LocationMethodScreen() {
     if (router.canGoBack()) router.back();
     else if (settingsMode) router.replace('/(tabs)/settings');
   };
+  const handleSkipLocation = async () => {
+    setIsSkipping(true);
+    try {
+      await skipKioskLocationSetupApi();
+      completeOnboarding();
+      await refreshUser();
+      router.replace('/(tabs)');
+    } catch (err: any) {
+      Alert.alert(
+        'Could not skip right now',
+        err?.message || 'Please check your connection and try again.'
+      );
+    } finally {
+      setIsSkipping(false);
+    }
+  };
   const hasSavedSpot = Boolean(params.currentLat && params.currentLng);
 
   return (
@@ -175,10 +192,10 @@ export default function LocationMethodScreen() {
             </Text>
             <Text style={styles.screenSubtitle}>
               {!settingsMode
-                ? 'Let’s find your kiosk’s home. Register the physical location so you can monitor and manage where your KixCleen machine operates.'
+                ? 'Set where your kiosk is placed so customers can find it on the map. You can also skip this for now.'
                 : hasSavedSpot
-                ? 'Choose how to set this kiosk’s new location. It replaces the saved one on your dashboard and the public locator map.'
-                : 'This kiosk has no location yet. Register where it is installed so it appears on your dashboard and the public locator map.'}
+                ? 'Choose how to set the new location for this kiosk.'
+                : 'Set where this kiosk is placed so it shows up on your dashboard and the public map.'}
             </Text>
             {isResolvingTarget ? (
               <ActivityIndicator size="small" color={Colors.indigo} style={{ marginTop: 10 }} />
@@ -226,7 +243,7 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'gps' && styles.cardTitleActive,
                 ]}
               >
-                I&apos;m at the location
+                Use my current location
               </Text>
               <Text
                 style={[
@@ -234,10 +251,7 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'gps' && styles.cardSubtitleActive,
                 ]}
               >
-                Already at your planned installation site? Let your device detect your current location.
-              </Text>
-              <Text style={styles.cardHelper}>
-                For the most accurate result, stand where your kiosk will be installed.
+                Use GPS if you are standing where the kiosk is placed.
               </Text>
             </View>
             <View
@@ -278,7 +292,7 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'manual' && styles.cardTitleActive,
                 ]}
               >
-                I&apos;ll choose on the map
+                Choose on the map
               </Text>
               <Text
                 style={[
@@ -286,10 +300,7 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'manual' && styles.cardSubtitleActive,
                 ]}
               >
-                Not at the installation site yet? Search for your city and barangay, then pinpoint the exact location on the map.
-              </Text>
-              <Text style={styles.cardHelper}>
-                Pinpoint your exact spot manually. You can drag the pin to any street in Zamboanga City.
+                Search a barangay or drag the pin to the exact spot in Zamboanga City.
               </Text>
             </View>
             <View
@@ -302,14 +313,14 @@ export default function LocationMethodScreen() {
             </View>
           </TouchableOpacity>
 
-          {/* Helpful Guidance Card */}
+          {/* Helpful Note */}
           <View style={styles.guidanceCard}>
             <View style={styles.guidanceHeader}>
               <Feather name="info" size={14} color="#64748B" />
-              <Text style={styles.guidanceTitle}>Why register your kiosk location?</Text>
+              <Text style={styles.guidanceTitle}>You can change this anytime</Text>
             </View>
             <Text style={styles.guidanceBody}>
-              Your physical coordinates place your kiosk on the public customer locator map and connect live telemetry directly to your owner dashboard.
+              Your saved location puts this kiosk on the customer locator map. If you are not ready yet, skip for now and set it later in Settings.
             </Text>
           </View>
         </View>
@@ -317,18 +328,20 @@ export default function LocationMethodScreen() {
         {/* Bottom Section */}
         <View style={styles.bottomSection}>
           {/* 3 Minimal Carousel Dots (Second Dot Active) */}
-          <View style={styles.dotsRow}>
-            <View style={styles.dot} />
-            <View style={[styles.dot, styles.dotActive]} />
-            <View style={styles.dot} />
-          </View>
+          {!settingsMode && (
+            <View style={styles.dotsRow}>
+              <View style={styles.dot} />
+              <View style={[styles.dot, styles.dotActive]} />
+              <View style={styles.dot} />
+            </View>
+          )}
 
           {/* Stadium Pill Button */}
           <TouchableOpacity
             style={styles.pillButton}
             activeOpacity={0.85}
             onPress={handleContinue}
-            disabled={isRequestingGps || isResolvingTarget}
+            disabled={isRequestingGps || isResolvingTarget || isSkipping}
           >
             {isRequestingGps ? (
               <ActivityIndicator size="small" color="#FFFFFF" />
@@ -338,6 +351,21 @@ export default function LocationMethodScreen() {
               </Text>
             )}
           </TouchableOpacity>
+
+          {!settingsMode && (
+            <TouchableOpacity
+              style={styles.skipButton}
+              activeOpacity={0.7}
+              onPress={handleSkipLocation}
+              disabled={isRequestingGps || isSkipping}
+            >
+              {isSkipping ? (
+                <ActivityIndicator size="small" color="#64748B" />
+              ) : (
+                <Text style={styles.skipButtonText}>Set up later</Text>
+              )}
+            </TouchableOpacity>
+          )}
 
           {/* Clean Home Indicator Bar */}
           <View style={styles.homeIndicator} />
@@ -561,11 +589,23 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     letterSpacing: 0.2,
   },
+  skipButton: {
+    width: '100%',
+    height: 44,
+    marginTop: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skipButtonText: {
+    color: '#64748B',
+    fontSize: 14,
+    fontWeight: '600',
+  },
   homeIndicator: {
     width: 134,
     height: 4,
     borderRadius: 2,
     backgroundColor: '#E2E8F0',
-    marginTop: 18,
+    marginTop: 10,
   },
 });

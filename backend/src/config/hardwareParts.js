@@ -122,7 +122,7 @@ export const HARDWARE_PARTS = [
 
 export const HARDWARE_PART_KEYS = HARDWARE_PARTS.map((p) => p.key);
 
-export const DEFAULT_SERVICES_OFFERED = 'Disinfectant, Deodorizer, Warm-Air Dryer';
+export const DEFAULT_SERVICES_OFFERED = 'Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer';
 
 export function clampPercent(value, fallback = 100) {
   const num = Number(value);
@@ -263,10 +263,12 @@ export function buildKioskHealthFields(kiosk = {}, machineStatus = null) {
   };
 }
 
-/** Replace legacy service lists (UV light, brushes, sanitation tiers) with the current hardware. */
+/** Replace legacy service lists with the current Brush + Sanitizing & Deodorizing + Dryer menu. */
 export function normalizeServicesOffered(value) {
   const text = String(value || '').trim();
   if (!text) return DEFAULT_SERVICES_OFFERED;
-  if (/uv|sanitation|disinfection|deodorize\b|bill/i.test(text)) return DEFAULT_SERVICES_OFFERED;
+  if (/uv|sanitation|disinfection|deodorize\b|bill|Disinfectant,\s*Deodorizer/i.test(text)) {
+    return DEFAULT_SERVICES_OFFERED;
+  }
   return text;
 }

@@ -691,7 +691,7 @@
       "invite_token_hash": null,
       "invite_expires_at": null,
       "created_at": "2026-11-07T17:49:54.310Z",
-      "updated_at": "2026-11-13T14:32:29.348Z",
+      "updated_at": "2026-12-01T14:46:17.340Z",
       "onboarding_completed": 1
     }
   ],
@@ -708,7 +708,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "10:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 88,
       "soap_level_pct": 93,
@@ -716,7 +716,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-22T14:08:28.410Z",
       "created_at": "2026-10-28T17:49:54.310Z",
-      "updated_at": "2026-11-22T14:08:28.410Z"
+      "updated_at": "2026-11-22T14:08:28.410Z",
+      "parts_health": {
+        "disinfectantReservoir": 88,
+        "deodorizerReservoir": 93,
+        "esp32": 77,
+        "relayModule": 77,
+        "powerSupply": 94,
+        "disinfectantPump": 88,
+        "deodorizerPump": 62,
+        "mistNozzles": 82,
+        "dcFan": 74,
+        "heatingElement": 98,
+        "doorLock": 83,
+        "coinAcceptor": 88,
+        "qrScanner": 99
+      }
     },
     {
       "id": "KIOSK-02-BGC",
@@ -730,7 +745,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "24/7 Open Access",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 94,
       "soap_level_pct": 89,
@@ -738,7 +753,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
       "created_at": "2026-10-31T17:49:54.310Z",
-      "updated_at": "2026-11-12T17:49:54.310Z"
+      "updated_at": "2026-11-12T17:49:54.310Z",
+      "parts_health": {
+        "disinfectantReservoir": 94,
+        "deodorizerReservoir": 89,
+        "esp32": 95,
+        "relayModule": 69,
+        "powerSupply": 88,
+        "disinfectantPump": 86,
+        "deodorizerPump": 77,
+        "mistNozzles": 96,
+        "dcFan": 76,
+        "heatingElement": 96,
+        "doorLock": 97,
+        "coinAcceptor": 90,
+        "qrScanner": 81
+      }
     },
     {
       "id": "KIOSK-03-MAKATI",
@@ -752,15 +782,30 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "9:00 AM - 9:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 1,
       "water_level_pct": 76,
       "soap_level_pct": 81,
       "current_order_id": "KIX-20261112-1004",
-      "current_activity": "In Progress - Disinfection + UV Cycle",
+      "current_activity": "In Progress - Disinfectant Mist Cycle",
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
       "created_at": "2026-11-04T17:49:54.310Z",
-      "updated_at": "2026-11-12T17:49:54.310Z"
+      "updated_at": "2026-11-12T17:49:54.310Z",
+      "parts_health": {
+        "disinfectantReservoir": 76,
+        "deodorizerReservoir": 81,
+        "esp32": 87,
+        "relayModule": 61,
+        "powerSupply": 76,
+        "disinfectantPump": 94,
+        "deodorizerPump": 97,
+        "mistNozzles": 80,
+        "dcFan": 80,
+        "heatingElement": 88,
+        "doorLock": 85,
+        "coinAcceptor": 98,
+        "qrScanner": 81
+      }
     },
     {
       "id": "KIOSK-04-MANILA",
@@ -774,7 +819,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "7:00 AM - 11:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 91,
       "soap_level_pct": 95,
@@ -782,7 +827,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
       "created_at": "2026-11-07T17:49:54.310Z",
-      "updated_at": "2026-11-12T17:49:54.310Z"
+      "updated_at": "2026-11-12T17:49:54.310Z",
+      "parts_health": {
+        "disinfectantReservoir": 91,
+        "deodorizerReservoir": 95,
+        "esp32": 93,
+        "relayModule": 81,
+        "powerSupply": 90,
+        "disinfectantPump": 80,
+        "deodorizerPump": 75,
+        "mistNozzles": 98,
+        "dcFan": 98,
+        "heatingElement": 90,
+        "doorLock": 91,
+        "coinAcceptor": 80,
+        "qrScanner": 99
+      }
     },
     {
       "id": "KIOSK-05-PASIG",
@@ -796,7 +856,7 @@
       "is_active": 0,
       "is_public": 1,
       "operating_hours": "8:00 AM - 8:00 PM Mon-Sat",
-      "services_offered": "Sanitation, Disinfection, Deodorize, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 45,
       "soap_level_pct": 60,
@@ -804,7 +864,22 @@
       "current_activity": "Scheduled Sensor Calibration",
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
       "created_at": "2026-11-10T17:49:54.310Z",
-      "updated_at": "2026-11-13T13:03:56.653Z"
+      "updated_at": "2026-11-13T13:03:56.653Z",
+      "parts_health": {
+        "disinfectantReservoir": 45,
+        "deodorizerReservoir": 60,
+        "esp32": 86,
+        "relayModule": 74,
+        "powerSupply": 73,
+        "disinfectantPump": 93,
+        "deodorizerPump": 78,
+        "mistNozzles": 85,
+        "dcFan": 81,
+        "heatingElement": 91,
+        "doorLock": 82,
+        "coinAcceptor": 97,
+        "qrScanner": 80
+      }
     },
     {
       "id": "KIOSK-OWNER4291-01",
@@ -816,7 +891,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -825,7 +900,22 @@
       "longitude": 122.085,
       "last_heartbeat": "2026-11-13T09:59:49.634Z",
       "created_at": "2026-11-13T09:59:49.634Z",
-      "updated_at": "2026-11-13T09:59:49.634Z"
+      "updated_at": "2026-11-13T09:59:49.634Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 81,
+        "relayModule": 77,
+        "powerSupply": 94,
+        "disinfectantPump": 96,
+        "deodorizerPump": 91,
+        "mistNozzles": 78,
+        "dcFan": 90,
+        "heatingElement": 74,
+        "doorLock": 95,
+        "coinAcceptor": 92,
+        "qrScanner": 91
+      }
     },
     {
       "id": "KIOSK-OWNER6325-01",
@@ -837,7 +927,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -846,7 +936,22 @@
       "longitude": 122.089,
       "last_heartbeat": "2026-11-13T10:00:13.761Z",
       "created_at": "2026-11-13T10:00:13.761Z",
-      "updated_at": "2026-11-13T10:00:13.761Z"
+      "updated_at": "2026-11-13T10:00:13.761Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 83,
+        "relayModule": 91,
+        "powerSupply": 84,
+        "disinfectantPump": 74,
+        "deodorizerPump": 97,
+        "mistNozzles": 80,
+        "dcFan": 92,
+        "heatingElement": 72,
+        "doorLock": 81,
+        "coinAcceptor": 98,
+        "qrScanner": 77
+      }
     },
     {
       "id": "KIOSK-OWNER8990-01",
@@ -858,7 +963,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -867,7 +972,22 @@
       "longitude": 122.093,
       "last_heartbeat": "2026-11-13T10:00:48.470Z",
       "created_at": "2026-11-13T10:00:48.470Z",
-      "updated_at": "2026-11-13T10:00:48.470Z"
+      "updated_at": "2026-11-13T10:00:48.470Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 91,
+        "relayModule": 91,
+        "powerSupply": 88,
+        "disinfectantPump": 86,
+        "deodorizerPump": 73,
+        "mistNozzles": 96,
+        "dcFan": 84,
+        "heatingElement": 88,
+        "doorLock": 77,
+        "coinAcceptor": 98,
+        "qrScanner": 93
+      }
     },
     {
       "id": "KIOSK-TEST-5978",
@@ -881,7 +1001,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -889,7 +1009,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-13T10:00:55.982Z",
       "created_at": "2026-11-13T10:00:55.982Z",
-      "updated_at": "2026-11-13T10:00:55.982Z"
+      "updated_at": "2026-11-13T10:00:55.982Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 88,
+        "relayModule": 92,
+        "powerSupply": 91,
+        "disinfectantPump": 95,
+        "deodorizerPump": 84,
+        "mistNozzles": 83,
+        "dcFan": 87,
+        "heatingElement": 85,
+        "doorLock": 92,
+        "coinAcceptor": 83,
+        "qrScanner": 90
+      }
     },
     {
       "id": "KIOSK-BUYER5978-01",
@@ -901,7 +1036,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -910,7 +1045,22 @@
       "longitude": 122.101,
       "last_heartbeat": "2026-11-13T10:00:55.991Z",
       "created_at": "2026-11-13T10:00:55.991Z",
-      "updated_at": "2026-11-13T10:00:55.991Z"
+      "updated_at": "2026-11-13T10:00:55.991Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 78,
+        "relayModule": 74,
+        "powerSupply": 97,
+        "disinfectantPump": 89,
+        "deodorizerPump": 82,
+        "mistNozzles": 93,
+        "dcFan": 73,
+        "heatingElement": 72,
+        "doorLock": 90,
+        "coinAcceptor": 93,
+        "qrScanner": 76
+      }
     },
     {
       "id": "KIOSK-TEST-2899",
@@ -924,7 +1074,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -932,7 +1082,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-13T10:01:52.904Z",
       "created_at": "2026-11-13T10:01:52.904Z",
-      "updated_at": "2026-11-13T10:01:52.904Z"
+      "updated_at": "2026-11-13T10:01:52.904Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 97,
+        "powerSupply": 98,
+        "disinfectantPump": 88,
+        "deodorizerPump": 83,
+        "mistNozzles": 86,
+        "dcFan": 82,
+        "heatingElement": 86,
+        "doorLock": 87,
+        "coinAcceptor": 92,
+        "qrScanner": 99
+      }
     },
     {
       "id": "KIOSK-OWNER9420-01",
@@ -944,7 +1109,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -953,7 +1118,22 @@
       "longitude": 122.109,
       "last_heartbeat": "2026-11-13T10:01:57.066Z",
       "created_at": "2026-11-13T10:01:57.066Z",
-      "updated_at": "2026-11-13T10:01:57.066Z"
+      "updated_at": "2026-11-13T10:01:57.066Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 88,
+        "relayModule": 84,
+        "powerSupply": 83,
+        "disinfectantPump": 99,
+        "deodorizerPump": 69,
+        "mistNozzles": 75,
+        "dcFan": 83,
+        "heatingElement": 77,
+        "doorLock": 72,
+        "coinAcceptor": 95,
+        "qrScanner": 74
+      }
     },
     {
       "id": "KIOSK-TEST-01",
@@ -965,7 +1145,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 87,
       "soap_level_pct": 92,
@@ -975,7 +1155,22 @@
       "last_heartbeat": "2026-11-20T17:18:08.425Z",
       "created_at": "2026-11-13T10:09:14.715Z",
       "updated_at": "2026-11-20T17:18:08.425Z",
-      "current_order_id": null
+      "current_order_id": null,
+      "parts_health": {
+        "disinfectantReservoir": 87,
+        "deodorizerReservoir": 92,
+        "esp32": 82,
+        "relayModule": 62,
+        "powerSupply": 89,
+        "disinfectantPump": 89,
+        "deodorizerPump": 82,
+        "mistNozzles": 73,
+        "dcFan": 89,
+        "heatingElement": 83,
+        "doorLock": 86,
+        "coinAcceptor": 89,
+        "qrScanner": 76
+      }
     },
     {
       "id": "KIOSK-OWNER2267-01",
@@ -987,7 +1182,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -996,7 +1191,22 @@
       "longitude": 122.117,
       "last_heartbeat": "2026-11-13T10:15:57.251Z",
       "created_at": "2026-11-13T10:15:57.251Z",
-      "updated_at": "2026-11-13T10:15:57.251Z"
+      "updated_at": "2026-11-13T10:15:57.251Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 80,
+        "relayModule": 80,
+        "powerSupply": 79,
+        "disinfectantPump": 99,
+        "deodorizerPump": 88,
+        "mistNozzles": 99,
+        "dcFan": 75,
+        "heatingElement": 60,
+        "doorLock": 88,
+        "coinAcceptor": 99,
+        "qrScanner": 94
+      }
     },
     {
       "id": "KIOSK-TEST-2015",
@@ -1010,7 +1220,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1018,7 +1228,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-13T10:16:02.027Z",
       "created_at": "2026-11-13T10:16:02.027Z",
-      "updated_at": "2026-11-13T10:16:02.027Z"
+      "updated_at": "2026-11-13T10:16:02.027Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 77,
+        "relayModule": 77,
+        "powerSupply": 74,
+        "disinfectantPump": 96,
+        "deodorizerPump": 99,
+        "mistNozzles": 78,
+        "dcFan": 86,
+        "heatingElement": 67,
+        "doorLock": 75,
+        "coinAcceptor": 72,
+        "qrScanner": 99
+      }
     },
     {
       "id": "KIOSK-OWNER2856-01",
@@ -1030,7 +1255,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1039,7 +1264,22 @@
       "longitude": 122.125,
       "last_heartbeat": "2026-11-13T10:23:25.193Z",
       "created_at": "2026-11-13T10:23:25.193Z",
-      "updated_at": "2026-11-13T10:23:25.193Z"
+      "updated_at": "2026-11-13T10:23:25.193Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 90,
+        "relayModule": 94,
+        "powerSupply": 89,
+        "disinfectantPump": 77,
+        "deodorizerPump": 74,
+        "mistNozzles": 97,
+        "dcFan": 89,
+        "heatingElement": 99,
+        "doorLock": 78,
+        "coinAcceptor": 85,
+        "qrScanner": 76
+      }
     },
     {
       "id": "KIOSK-TEST-0050",
@@ -1053,7 +1293,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1061,7 +1301,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-13T10:24:30.067Z",
       "created_at": "2026-11-13T10:24:30.067Z",
-      "updated_at": "2026-11-13T10:24:30.067Z"
+      "updated_at": "2026-11-13T10:24:30.067Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 92,
+        "relayModule": 76,
+        "powerSupply": 75,
+        "disinfectantPump": 99,
+        "deodorizerPump": 80,
+        "mistNozzles": 75,
+        "dcFan": 75,
+        "heatingElement": 64,
+        "doorLock": 84,
+        "coinAcceptor": 75,
+        "qrScanner": 98
+      }
     },
     {
       "id": "KIOSK-OWNER7054-01",
@@ -1073,7 +1328,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 89,
       "soap_level_pct": 93,
@@ -1083,7 +1338,22 @@
       "last_heartbeat": "2026-11-13T10:30:57.808Z",
       "created_at": "2026-11-13T10:24:34.560Z",
       "updated_at": "2026-11-13T10:30:57.808Z",
-      "current_order_id": null
+      "current_order_id": null,
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 91,
+        "relayModule": 87,
+        "powerSupply": 76,
+        "disinfectantPump": 90,
+        "deodorizerPump": 93,
+        "mistNozzles": 92,
+        "dcFan": 96,
+        "heatingElement": 71,
+        "doorLock": 73,
+        "coinAcceptor": 82,
+        "qrScanner": 73
+      }
     },
     {
       "id": "KIOSK-OWNER8687-01",
@@ -1095,7 +1365,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1104,7 +1374,22 @@
       "longitude": 122.137,
       "last_heartbeat": "2026-11-13T10:38:51.729Z",
       "created_at": "2026-11-13T10:38:51.729Z",
-      "updated_at": "2026-11-13T10:38:51.729Z"
+      "updated_at": "2026-11-13T10:38:51.729Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 92,
+        "relayModule": 88,
+        "powerSupply": 87,
+        "disinfectantPump": 91,
+        "deodorizerPump": 88,
+        "mistNozzles": 79,
+        "dcFan": 91,
+        "heatingElement": 93,
+        "doorLock": 88,
+        "coinAcceptor": 83,
+        "qrScanner": 82
+      }
     },
     {
       "id": "KIOSK-TEST-6357",
@@ -1118,7 +1403,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1126,7 +1411,22 @@
       "current_activity": "Idle - Ready for customer",
       "last_heartbeat": "2026-11-13T10:38:56.364Z",
       "created_at": "2026-11-13T10:38:56.364Z",
-      "updated_at": "2026-11-13T10:38:56.364Z"
+      "updated_at": "2026-11-13T10:38:56.364Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 98,
+        "relayModule": 86,
+        "powerSupply": 73,
+        "disinfectantPump": 73,
+        "deodorizerPump": 82,
+        "mistNozzles": 77,
+        "dcFan": 73,
+        "heatingElement": 87,
+        "doorLock": 74,
+        "coinAcceptor": 85,
+        "qrScanner": 96
+      }
     },
     {
       "id": "KIOSK-OWNER1788-01",
@@ -1138,7 +1438,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1147,7 +1447,22 @@
       "longitude": 122.145,
       "last_heartbeat": "2026-11-13T11:04:30.173Z",
       "created_at": "2026-11-13T11:04:30.173Z",
-      "updated_at": "2026-11-13T11:04:30.173Z"
+      "updated_at": "2026-11-13T11:04:30.173Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 73,
+        "relayModule": 77,
+        "powerSupply": 98,
+        "disinfectantPump": 76,
+        "deodorizerPump": 74,
+        "mistNozzles": 82,
+        "dcFan": 74,
+        "heatingElement": 94,
+        "doorLock": 87,
+        "coinAcceptor": 72,
+        "qrScanner": 79
+      }
     },
     {
       "id": "KIOSK-BUYER615052-01",
@@ -1159,7 +1474,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1168,7 +1483,22 @@
       "longitude": 122.149,
       "last_heartbeat": "2026-11-13T11:08:16.158Z",
       "created_at": "2026-11-13T11:08:16.158Z",
-      "updated_at": "2026-11-13T11:08:16.158Z"
+      "updated_at": "2026-11-13T11:08:16.158Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 96,
+        "relayModule": 92,
+        "powerSupply": 91,
+        "disinfectantPump": 75,
+        "deodorizerPump": 92,
+        "mistNozzles": 99,
+        "dcFan": 79,
+        "heatingElement": 77,
+        "doorLock": 80,
+        "coinAcceptor": 75,
+        "qrScanner": 90
+      }
     },
     {
       "id": "KIOSK-BUYER143568-01",
@@ -1180,7 +1510,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1189,7 +1519,22 @@
       "longitude": 122.153,
       "last_heartbeat": "2026-11-13T11:08:31.441Z",
       "created_at": "2026-11-13T11:08:31.441Z",
-      "updated_at": "2026-11-13T11:08:31.441Z"
+      "updated_at": "2026-11-13T11:08:31.441Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 84,
+        "relayModule": 84,
+        "powerSupply": 99,
+        "disinfectantPump": 87,
+        "deodorizerPump": 76,
+        "mistNozzles": 95,
+        "dcFan": 99,
+        "heatingElement": 97,
+        "doorLock": 96,
+        "coinAcceptor": 99,
+        "qrScanner": 94
+      }
     },
     {
       "id": "KIOSK-OWNER7206-01",
@@ -1201,7 +1546,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1210,7 +1555,22 @@
       "longitude": 122.157,
       "last_heartbeat": "2026-11-13T11:08:36.755Z",
       "created_at": "2026-11-13T11:08:36.755Z",
-      "updated_at": "2026-11-13T11:08:36.755Z"
+      "updated_at": "2026-11-13T11:08:36.755Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 92,
+        "relayModule": 96,
+        "powerSupply": 75,
+        "disinfectantPump": 75,
+        "deodorizerPump": 64,
+        "mistNozzles": 99,
+        "dcFan": 87,
+        "heatingElement": 73,
+        "doorLock": 72,
+        "coinAcceptor": 91,
+        "qrScanner": 94
+      }
     },
     {
       "id": "123",
@@ -1222,7 +1582,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1231,7 +1591,22 @@
       "longitude": 122.161,
       "last_heartbeat": "2026-11-13T11:14:36.518Z",
       "created_at": "2026-11-13T11:14:36.518Z",
-      "updated_at": "2026-11-13T11:14:36.518Z"
+      "updated_at": "2026-11-13T11:14:36.518Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 84,
+        "relayModule": 80,
+        "powerSupply": 95,
+        "disinfectantPump": 87,
+        "deodorizerPump": 72,
+        "mistNozzles": 79,
+        "dcFan": 75,
+        "heatingElement": 97,
+        "doorLock": 80,
+        "coinAcceptor": 75,
+        "qrScanner": 82
+      }
     },
     {
       "id": "KIOSK-BUYER416254-01",
@@ -1243,7 +1618,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1252,7 +1627,22 @@
       "longitude": 122.165,
       "last_heartbeat": "2026-11-13T12:19:44.173Z",
       "created_at": "2026-11-13T12:19:44.173Z",
-      "updated_at": "2026-11-13T12:19:44.173Z"
+      "updated_at": "2026-11-13T12:19:44.173Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 91,
+        "relayModule": 83,
+        "powerSupply": 76,
+        "disinfectantPump": 78,
+        "deodorizerPump": 85,
+        "mistNozzles": 72,
+        "dcFan": 72,
+        "heatingElement": 88,
+        "doorLock": 73,
+        "coinAcceptor": 90,
+        "qrScanner": 85
+      }
     },
     {
       "id": "KIOSK-BUYER928822-01",
@@ -1264,7 +1654,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1273,7 +1663,22 @@
       "longitude": 122.169,
       "last_heartbeat": "2026-11-13T12:19:49.299Z",
       "created_at": "2026-11-13T12:19:49.299Z",
-      "updated_at": "2026-11-13T12:19:49.299Z"
+      "updated_at": "2026-11-13T12:19:49.299Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 80,
+        "relayModule": 80,
+        "powerSupply": 79,
+        "disinfectantPump": 99,
+        "deodorizerPump": 92,
+        "mistNozzles": 99,
+        "dcFan": 79,
+        "heatingElement": 93,
+        "doorLock": 80,
+        "coinAcceptor": 83,
+        "qrScanner": 78
+      }
     },
     {
       "id": "KIOSK-BUYER383061-01",
@@ -1285,7 +1690,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1294,7 +1699,22 @@
       "longitude": 122.173,
       "last_heartbeat": "2026-11-13T12:20:33.842Z",
       "created_at": "2026-11-13T12:20:33.842Z",
-      "updated_at": "2026-11-13T12:20:33.842Z"
+      "updated_at": "2026-11-13T12:20:33.842Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 94,
+        "relayModule": 86,
+        "powerSupply": 97,
+        "disinfectantPump": 89,
+        "deodorizerPump": 78,
+        "mistNozzles": 85,
+        "dcFan": 89,
+        "heatingElement": 95,
+        "doorLock": 94,
+        "coinAcceptor": 97,
+        "qrScanner": 76
+      }
     },
     {
       "id": "KIOSK-OWNER7654-01",
@@ -1306,7 +1726,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1315,7 +1735,22 @@
       "longitude": 122.177,
       "last_heartbeat": "2026-11-13T12:20:42.748Z",
       "created_at": "2026-11-13T12:20:42.748Z",
-      "updated_at": "2026-11-13T12:20:42.748Z"
+      "updated_at": "2026-11-13T12:20:42.748Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 97,
+        "powerSupply": 90,
+        "disinfectantPump": 88,
+        "deodorizerPump": 83,
+        "mistNozzles": 74,
+        "dcFan": 90,
+        "heatingElement": 74,
+        "doorLock": 91,
+        "coinAcceptor": 84,
+        "qrScanner": 79
+      }
     },
     {
       "id": "KIOSK-JAYJAY-01",
@@ -1327,7 +1762,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 90,
       "soap_level_pct": 94,
@@ -1337,7 +1772,22 @@
       "last_heartbeat": "2026-11-13T15:52:32.211Z",
       "created_at": "2026-11-13T12:30:14.120Z",
       "updated_at": "2026-11-13T15:52:32.211Z",
-      "current_order_id": null
+      "current_order_id": null,
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 82,
+        "relayModule": 82,
+        "powerSupply": 97,
+        "disinfectantPump": 77,
+        "deodorizerPump": 86,
+        "mistNozzles": 81,
+        "dcFan": 97,
+        "heatingElement": 75,
+        "doorLock": 94,
+        "coinAcceptor": 89,
+        "qrScanner": 72
+      }
     },
     {
       "id": "KIOSK-BUYER809249-01",
@@ -1349,7 +1799,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1358,7 +1808,22 @@
       "longitude": 122.185,
       "last_heartbeat": "2026-11-13T12:38:08.113Z",
       "created_at": "2026-11-13T12:38:08.113Z",
-      "updated_at": "2026-11-13T12:38:08.113Z"
+      "updated_at": "2026-11-13T12:38:08.113Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 85,
+        "relayModule": 85,
+        "powerSupply": 98,
+        "disinfectantPump": 76,
+        "deodorizerPump": 87,
+        "mistNozzles": 78,
+        "dcFan": 82,
+        "heatingElement": 74,
+        "doorLock": 91,
+        "coinAcceptor": 92,
+        "qrScanner": 95
+      }
     },
     {
       "id": "KIOSK-OWNER6259-01",
@@ -1370,7 +1835,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1379,7 +1844,22 @@
       "longitude": 122.189,
       "last_heartbeat": "2026-11-13T12:38:20.366Z",
       "created_at": "2026-11-13T12:38:20.366Z",
-      "updated_at": "2026-11-13T12:38:20.366Z"
+      "updated_at": "2026-11-13T12:38:20.366Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 95,
+        "relayModule": 87,
+        "powerSupply": 76,
+        "disinfectantPump": 82,
+        "deodorizerPump": 73,
+        "mistNozzles": 84,
+        "dcFan": 76,
+        "heatingElement": 92,
+        "doorLock": 73,
+        "coinAcceptor": 86,
+        "qrScanner": 73
+      }
     },
     {
       "id": "KIOSK-BUYER233362-01",
@@ -1391,7 +1871,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1400,7 +1880,22 @@
       "longitude": 122.193,
       "last_heartbeat": "2026-11-13T12:46:52.341Z",
       "created_at": "2026-11-13T12:46:52.341Z",
-      "updated_at": "2026-11-13T12:46:52.341Z"
+      "updated_at": "2026-11-13T12:46:52.341Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 98,
+        "relayModule": 94,
+        "powerSupply": 77,
+        "disinfectantPump": 77,
+        "deodorizerPump": 86,
+        "mistNozzles": 85,
+        "dcFan": 93,
+        "heatingElement": 79,
+        "doorLock": 86,
+        "coinAcceptor": 77,
+        "qrScanner": 72
+      }
     },
     {
       "id": "KIOSK-BUYER094874-01",
@@ -1412,7 +1907,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1421,7 +1916,22 @@
       "longitude": 122.197,
       "last_heartbeat": "2026-11-13T12:59:20.955Z",
       "created_at": "2026-11-13T12:59:20.955Z",
-      "updated_at": "2026-11-13T12:59:20.955Z"
+      "updated_at": "2026-11-13T12:59:20.955Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 73,
+        "powerSupply": 78,
+        "disinfectantPump": 72,
+        "deodorizerPump": 87,
+        "mistNozzles": 82,
+        "dcFan": 94,
+        "heatingElement": 82,
+        "doorLock": 75,
+        "coinAcceptor": 84,
+        "qrScanner": 91
+      }
     },
     {
       "id": "KIOSK-BUYER831245-01",
@@ -1433,7 +1943,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1442,7 +1952,22 @@
       "longitude": 122.201,
       "last_heartbeat": "2026-11-13T13:00:28.320Z",
       "created_at": "2026-11-13T13:00:28.320Z",
-      "updated_at": "2026-11-13T13:00:28.320Z"
+      "updated_at": "2026-11-13T13:00:28.320Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 98,
+        "relayModule": 94,
+        "powerSupply": 73,
+        "disinfectantPump": 97,
+        "deodorizerPump": 86,
+        "mistNozzles": 97,
+        "dcFan": 93,
+        "heatingElement": 87,
+        "doorLock": 78,
+        "coinAcceptor": 77,
+        "qrScanner": 80
+      }
     },
     {
       "id": "KIOSK-BUYER472730-01",
@@ -1454,7 +1979,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1463,7 +1988,22 @@
       "longitude": null,
       "last_heartbeat": "2026-11-13T13:32:44.738Z",
       "created_at": "2026-11-13T13:32:44.738Z",
-      "updated_at": "2026-11-13T13:32:44.738Z"
+      "updated_at": "2026-11-13T13:32:44.738Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 86,
+        "relayModule": 86,
+        "powerSupply": 81,
+        "disinfectantPump": 85,
+        "deodorizerPump": 90,
+        "mistNozzles": 77,
+        "dcFan": 81,
+        "heatingElement": 87,
+        "doorLock": 82,
+        "coinAcceptor": 93,
+        "qrScanner": 84
+      }
     },
     {
       "id": "KIOSK-BUYER460681-01",
@@ -1475,7 +2015,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1484,7 +2024,22 @@
       "longitude": null,
       "last_heartbeat": "2026-11-13T13:47:34.617Z",
       "created_at": "2026-11-13T13:47:34.617Z",
-      "updated_at": "2026-11-13T13:47:34.617Z"
+      "updated_at": "2026-11-13T13:47:34.617Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 80,
+        "relayModule": 88,
+        "powerSupply": 83,
+        "disinfectantPump": 99,
+        "deodorizerPump": 96,
+        "mistNozzles": 83,
+        "dcFan": 91,
+        "heatingElement": 77,
+        "doorLock": 92,
+        "coinAcceptor": 79,
+        "qrScanner": 78
+      }
     },
     {
       "id": "KIOSK-FRESHOWNERTEST-01",
@@ -1498,7 +2053,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 90,
       "soap_level_pct": 94,
@@ -1506,7 +2061,22 @@
       "created_at": "2026-11-13T14:32:36.940Z",
       "updated_at": "2026-11-13T15:51:53.634Z",
       "current_order_id": "KIX-20261113-2330",
-      "last_heartbeat": "2026-11-13T15:51:53.634Z"
+      "last_heartbeat": "2026-11-13T15:51:53.634Z",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 91,
+        "relayModule": 62,
+        "powerSupply": 80,
+        "disinfectantPump": 86,
+        "deodorizerPump": 81,
+        "mistNozzles": 72,
+        "dcFan": 80,
+        "heatingElement": 76,
+        "doorLock": 81,
+        "coinAcceptor": 82,
+        "qrScanner": 81
+      }
     },
     {
       "id": "KIOSK-CLARAREYES-01",
@@ -1518,7 +2088,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1527,7 +2097,22 @@
       "longitude": null,
       "last_heartbeat": "2026-11-13T14:35:07.164Z",
       "created_at": "2026-11-13T14:35:07.164Z",
-      "updated_at": "2026-11-13T14:35:07.164Z"
+      "updated_at": "2026-11-13T14:35:07.164Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 81,
+        "relayModule": 77,
+        "powerSupply": 90,
+        "disinfectantPump": 84,
+        "deodorizerPump": 75,
+        "mistNozzles": 86,
+        "dcFan": 78,
+        "heatingElement": 94,
+        "doorLock": 83,
+        "coinAcceptor": 80,
+        "qrScanner": 87
+      }
     },
     {
       "id": "KIOSK-CLARAREYES12-01",
@@ -1539,7 +2124,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 90,
       "soap_level_pct": 94,
@@ -1549,7 +2134,22 @@
       "last_heartbeat": "2026-11-13T15:51:23.654Z",
       "created_at": "2026-11-13T14:35:30.864Z",
       "updated_at": "2026-11-13T15:51:23.654Z",
-      "current_order_id": "KIX-20261113-4144"
+      "current_order_id": "KIX-20261113-4144",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 76,
+        "relayModule": 80,
+        "powerSupply": 95,
+        "disinfectantPump": 75,
+        "deodorizerPump": 62,
+        "mistNozzles": 75,
+        "dcFan": 95,
+        "heatingElement": 81,
+        "doorLock": 84,
+        "coinAcceptor": 95,
+        "qrScanner": 86
+      }
     },
     {
       "id": "KIOSK-FULLTEST-01",
@@ -1561,7 +2161,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 100,
       "soap_level_pct": 100,
@@ -1570,7 +2170,22 @@
       "longitude": null,
       "last_heartbeat": "2026-11-13T15:49:28.259Z",
       "created_at": "2026-11-13T15:49:28.259Z",
-      "updated_at": "2026-11-13T15:49:28.259Z"
+      "updated_at": "2026-11-13T15:49:28.259Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 73,
+        "powerSupply": 90,
+        "disinfectantPump": 80,
+        "deodorizerPump": 75,
+        "mistNozzles": 78,
+        "dcFan": 86,
+        "heatingElement": 86,
+        "doorLock": 99,
+        "coinAcceptor": 84,
+        "qrScanner": 87
+      }
     },
     {
       "id": "KIOSK-TESTEST-01",
@@ -1582,7 +2197,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 89,
       "soap_level_pct": 93,
@@ -1592,7 +2207,22 @@
       "last_heartbeat": "2026-11-15T13:36:57.842Z",
       "created_at": "2026-11-15T13:32:14.680Z",
       "updated_at": "2026-11-15T13:36:57.842Z",
-      "current_order_id": null
+      "current_order_id": null,
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 84,
+        "relayModule": 76,
+        "powerSupply": 95,
+        "disinfectantPump": 87,
+        "deodorizerPump": 84,
+        "mistNozzles": 87,
+        "dcFan": 87,
+        "heatingElement": 93,
+        "doorLock": 92,
+        "coinAcceptor": 79,
+        "qrScanner": 74
+      }
     },
     {
       "id": "KIOSK-1234-01",
@@ -1604,7 +2234,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 1,
       "water_level_pct": 89,
       "soap_level_pct": 93,
@@ -1614,7 +2244,22 @@
       "last_heartbeat": "2026-11-20T13:59:04.818Z",
       "created_at": "2026-11-20T13:56:54.222Z",
       "updated_at": "2026-11-20T13:59:04.818Z",
-      "current_order_id": "KIX-20261120-2046"
+      "current_order_id": "KIX-20261120-2046",
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 74,
+        "relayModule": 90,
+        "powerSupply": 85,
+        "disinfectantPump": 85,
+        "deodorizerPump": 86,
+        "mistNozzles": 77,
+        "dcFan": 93,
+        "heatingElement": 79,
+        "doorLock": 94,
+        "coinAcceptor": 85,
+        "qrScanner": 88
+      }
     },
     {
       "id": "KIOSK-TEST1234-01",
@@ -1626,7 +2271,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 90,
       "soap_level_pct": 94,
@@ -1636,7 +2281,22 @@
       "last_heartbeat": "2026-11-20T14:57:41.641Z",
       "created_at": "2026-11-20T14:55:27.385Z",
       "updated_at": "2026-11-20T14:57:41.641Z",
-      "current_order_id": "KIX-20261120-3468"
+      "current_order_id": "KIX-20261120-3468",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 94,
+        "relayModule": 74,
+        "powerSupply": 85,
+        "disinfectantPump": 89,
+        "deodorizerPump": 94,
+        "mistNozzles": 89,
+        "dcFan": 89,
+        "heatingElement": 75,
+        "doorLock": 94,
+        "coinAcceptor": 85,
+        "qrScanner": 88
+      }
     },
     {
       "id": "KIOSK-TEST1234-02",
@@ -1648,7 +2308,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 90,
       "soap_level_pct": 94,
@@ -1658,7 +2318,22 @@
       "last_heartbeat": "2026-11-20T14:58:09.877Z",
       "created_at": "2026-11-20T14:55:27.385Z",
       "updated_at": "2026-11-20T14:58:09.877Z",
-      "current_order_id": "KIX-20261120-2051"
+      "current_order_id": "KIX-20261120-2051",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 83,
+        "relayModule": 87,
+        "powerSupply": 84,
+        "disinfectantPump": 82,
+        "deodorizerPump": 77,
+        "mistNozzles": 76,
+        "dcFan": 76,
+        "heatingElement": 92,
+        "doorLock": 97,
+        "coinAcceptor": 90,
+        "qrScanner": 85
+      }
     },
     {
       "id": "KIOSK-SAMPLETESTER-01",
@@ -1670,7 +2345,7 @@
       "is_active": 1,
       "is_public": 1,
       "operating_hours": "8:00 AM - 10:00 PM Daily",
-      "services_offered": "Sanitation, Disinfection, Deodorize, UV Light Bacterial Removal, Dryer",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
       "door_locked": 0,
       "water_level_pct": 89,
       "soap_level_pct": 93,
@@ -1680,10 +2355,70 @@
       "last_heartbeat": "2026-11-22T14:08:32.355Z",
       "created_at": "2026-11-22T14:03:02.349Z",
       "updated_at": "2026-11-22T14:08:32.355Z",
-      "current_order_id": null
+      "current_order_id": null,
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 73,
+        "relayModule": 77,
+        "powerSupply": 98,
+        "disinfectantPump": 76,
+        "deodorizerPump": 95,
+        "mistNozzles": 74,
+        "dcFan": 86,
+        "heatingElement": 74,
+        "doorLock": 95,
+        "coinAcceptor": 92,
+        "qrScanner": 95
+      }
+    },
+    {
+      "id": "KIOSK-ALJON-01",
+      "name": "KixCleen Vendo — First Middle Name Last Name Branch",
+      "city": "Zamboanga City",
+      "address": "Detected Current Position",
+      "location": "Detected Current Position, Brgy. Canelar",
+      "status": "online",
+      "is_active": 1,
+      "is_public": 1,
+      "operating_hours": "8:00 AM - 10:00 PM Daily",
+      "services_offered": "Brush Cleaning, Sanitizing & Deodorizing, Warm-Air Dryer",
+      "door_locked": 0,
+      "water_level_pct": 100,
+      "soap_level_pct": 100,
+      "current_activity": "Order #KIX-20261201-4665 paid ₱60 via Coin Slot",
+      "latitude": 6.9216729,
+      "longitude": 122.0810483,
+      "last_heartbeat": "2026-12-01T14:48:45.398Z",
+      "created_at": "2026-12-01T14:26:20.814Z",
+      "updated_at": "2026-12-01T14:48:45.398Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 72,
+        "relayModule": 88,
+        "powerSupply": 95,
+        "disinfectantPump": 95,
+        "deodorizerPump": 76,
+        "mistNozzles": 91,
+        "dcFan": 91,
+        "heatingElement": 97,
+        "doorLock": 88,
+        "coinAcceptor": 83,
+        "qrScanner": 98
+      },
+      "current_order_id": "KIX-20261201-4665"
     }
   ],
   "kiosk_owners": [
+    {
+      "id": 1796046643245,
+      "kiosk_id": "KIOSK-01-MAIN",
+      "buyer_id": "USR-SAMPLE-BUYER",
+      "assigned_by": "USR-000-SUPERADMIN",
+      "notes": "Primary flagship kiosk unit assigned to Sample Owner",
+      "assigned_at": "2026-11-30T13:50:43.245Z"
+    },
     {
       "id": 1795352492971,
       "kiosk_id": "KIOSK-01-MAIN",
@@ -2024,7 +2759,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-22T14:08:28.410Z",
-      "updated_at": "2026-11-22T14:08:28.410Z"
+      "updated_at": "2026-11-22T14:08:28.410Z",
+      "parts_health": {
+        "disinfectantReservoir": 88,
+        "deodorizerReservoir": 93,
+        "esp32": 77,
+        "relayModule": 77,
+        "powerSupply": 94,
+        "disinfectantPump": 88,
+        "deodorizerPump": 62,
+        "mistNozzles": 82,
+        "dcFan": 74,
+        "heatingElement": 98,
+        "doorLock": 83,
+        "coinAcceptor": 88,
+        "qrScanner": 99
+      }
     },
     {
       "kiosk_id": "KIOSK-02-BGC",
@@ -2036,7 +2786,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
-      "updated_at": "2026-11-12T17:49:54.310Z"
+      "updated_at": "2026-11-12T17:49:54.310Z",
+      "parts_health": {
+        "disinfectantReservoir": 94,
+        "deodorizerReservoir": 89,
+        "esp32": 95,
+        "relayModule": 69,
+        "powerSupply": 88,
+        "disinfectantPump": 86,
+        "deodorizerPump": 77,
+        "mistNozzles": 96,
+        "dcFan": 76,
+        "heatingElement": 96,
+        "doorLock": 97,
+        "coinAcceptor": 90,
+        "qrScanner": 81
+      }
     },
     {
       "kiosk_id": "KIOSK-03-MAKATI",
@@ -2045,10 +2810,25 @@
       "water_level_pct": 76,
       "soap_level_pct": 81,
       "current_order_id": "KIX-20261112-1004",
-      "current_activity": "In Progress - Disinfection + UV Cycle",
+      "current_activity": "In Progress - Disinfectant Mist Cycle",
       "error_code": null,
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
-      "updated_at": "2026-11-12T17:49:54.310Z"
+      "updated_at": "2026-11-12T17:49:54.310Z",
+      "parts_health": {
+        "disinfectantReservoir": 76,
+        "deodorizerReservoir": 81,
+        "esp32": 87,
+        "relayModule": 61,
+        "powerSupply": 76,
+        "disinfectantPump": 94,
+        "deodorizerPump": 97,
+        "mistNozzles": 80,
+        "dcFan": 80,
+        "heatingElement": 88,
+        "doorLock": 85,
+        "coinAcceptor": 98,
+        "qrScanner": 81
+      }
     },
     {
       "kiosk_id": "KIOSK-04-MANILA",
@@ -2060,7 +2840,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
-      "updated_at": "2026-11-12T17:49:54.310Z"
+      "updated_at": "2026-11-12T17:49:54.310Z",
+      "parts_health": {
+        "disinfectantReservoir": 91,
+        "deodorizerReservoir": 95,
+        "esp32": 93,
+        "relayModule": 81,
+        "powerSupply": 90,
+        "disinfectantPump": 80,
+        "deodorizerPump": 75,
+        "mistNozzles": 98,
+        "dcFan": 98,
+        "heatingElement": 90,
+        "doorLock": 91,
+        "coinAcceptor": 80,
+        "qrScanner": 99
+      }
     },
     {
       "kiosk_id": "KIOSK-05-PASIG",
@@ -2072,7 +2867,22 @@
       "current_activity": "Scheduled Sensor Calibration",
       "error_code": null,
       "last_heartbeat": "2026-11-12T17:49:54.310Z",
-      "updated_at": "2026-11-12T17:49:54.310Z"
+      "updated_at": "2026-11-12T17:49:54.310Z",
+      "parts_health": {
+        "disinfectantReservoir": 45,
+        "deodorizerReservoir": 60,
+        "esp32": 86,
+        "relayModule": 74,
+        "powerSupply": 73,
+        "disinfectantPump": 93,
+        "deodorizerPump": 78,
+        "mistNozzles": 85,
+        "dcFan": 81,
+        "heatingElement": 91,
+        "doorLock": 82,
+        "coinAcceptor": 97,
+        "qrScanner": 80
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER4291-01",
@@ -2084,7 +2894,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T09:59:49.634Z",
-      "updated_at": "2026-11-13T09:59:49.634Z"
+      "updated_at": "2026-11-13T09:59:49.634Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 81,
+        "relayModule": 77,
+        "powerSupply": 94,
+        "disinfectantPump": 96,
+        "deodorizerPump": 91,
+        "mistNozzles": 78,
+        "dcFan": 90,
+        "heatingElement": 74,
+        "doorLock": 95,
+        "coinAcceptor": 92,
+        "qrScanner": 91
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER6325-01",
@@ -2096,7 +2921,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:00:13.761Z",
-      "updated_at": "2026-11-13T10:00:13.761Z"
+      "updated_at": "2026-11-13T10:00:13.761Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 83,
+        "relayModule": 91,
+        "powerSupply": 84,
+        "disinfectantPump": 74,
+        "deodorizerPump": 97,
+        "mistNozzles": 80,
+        "dcFan": 92,
+        "heatingElement": 72,
+        "doorLock": 81,
+        "coinAcceptor": 98,
+        "qrScanner": 77
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER8990-01",
@@ -2108,7 +2948,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:00:48.470Z",
-      "updated_at": "2026-11-13T10:00:48.470Z"
+      "updated_at": "2026-11-13T10:00:48.470Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 91,
+        "relayModule": 91,
+        "powerSupply": 88,
+        "disinfectantPump": 86,
+        "deodorizerPump": 73,
+        "mistNozzles": 96,
+        "dcFan": 84,
+        "heatingElement": 88,
+        "doorLock": 77,
+        "coinAcceptor": 98,
+        "qrScanner": 93
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST-5978",
@@ -2120,7 +2975,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:00:55.982Z",
-      "updated_at": "2026-11-13T10:00:55.982Z"
+      "updated_at": "2026-11-13T10:00:55.982Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 88,
+        "relayModule": 92,
+        "powerSupply": 91,
+        "disinfectantPump": 95,
+        "deodorizerPump": 84,
+        "mistNozzles": 83,
+        "dcFan": 87,
+        "heatingElement": 85,
+        "doorLock": 92,
+        "coinAcceptor": 83,
+        "qrScanner": 90
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER5978-01",
@@ -2132,7 +3002,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:00:55.991Z",
-      "updated_at": "2026-11-13T10:00:55.991Z"
+      "updated_at": "2026-11-13T10:00:55.991Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 78,
+        "relayModule": 74,
+        "powerSupply": 97,
+        "disinfectantPump": 89,
+        "deodorizerPump": 82,
+        "mistNozzles": 93,
+        "dcFan": 73,
+        "heatingElement": 72,
+        "doorLock": 90,
+        "coinAcceptor": 93,
+        "qrScanner": 76
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST-2899",
@@ -2144,7 +3029,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:01:52.904Z",
-      "updated_at": "2026-11-13T10:01:52.904Z"
+      "updated_at": "2026-11-13T10:01:52.904Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 97,
+        "powerSupply": 98,
+        "disinfectantPump": 88,
+        "deodorizerPump": 83,
+        "mistNozzles": 86,
+        "dcFan": 82,
+        "heatingElement": 86,
+        "doorLock": 87,
+        "coinAcceptor": 92,
+        "qrScanner": 99
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER9420-01",
@@ -2156,7 +3056,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:01:57.066Z",
-      "updated_at": "2026-11-13T10:01:57.066Z"
+      "updated_at": "2026-11-13T10:01:57.066Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 88,
+        "relayModule": 84,
+        "powerSupply": 83,
+        "disinfectantPump": 99,
+        "deodorizerPump": 69,
+        "mistNozzles": 75,
+        "dcFan": 83,
+        "heatingElement": 77,
+        "doorLock": 72,
+        "coinAcceptor": 95,
+        "qrScanner": 74
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST-01",
@@ -2168,7 +3083,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-20T17:18:08.425Z",
-      "updated_at": "2026-11-20T17:18:08.425Z"
+      "updated_at": "2026-11-20T17:18:08.425Z",
+      "parts_health": {
+        "disinfectantReservoir": 87,
+        "deodorizerReservoir": 92,
+        "esp32": 82,
+        "relayModule": 62,
+        "powerSupply": 89,
+        "disinfectantPump": 89,
+        "deodorizerPump": 82,
+        "mistNozzles": 73,
+        "dcFan": 89,
+        "heatingElement": 83,
+        "doorLock": 86,
+        "coinAcceptor": 89,
+        "qrScanner": 76
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER2267-01",
@@ -2180,7 +3110,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:15:57.251Z",
-      "updated_at": "2026-11-13T10:15:57.251Z"
+      "updated_at": "2026-11-13T10:15:57.251Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 80,
+        "relayModule": 80,
+        "powerSupply": 79,
+        "disinfectantPump": 99,
+        "deodorizerPump": 88,
+        "mistNozzles": 99,
+        "dcFan": 75,
+        "heatingElement": 60,
+        "doorLock": 88,
+        "coinAcceptor": 99,
+        "qrScanner": 94
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST-2015",
@@ -2192,7 +3137,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:16:02.027Z",
-      "updated_at": "2026-11-13T10:16:02.027Z"
+      "updated_at": "2026-11-13T10:16:02.027Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 77,
+        "relayModule": 77,
+        "powerSupply": 74,
+        "disinfectantPump": 96,
+        "deodorizerPump": 99,
+        "mistNozzles": 78,
+        "dcFan": 86,
+        "heatingElement": 67,
+        "doorLock": 75,
+        "coinAcceptor": 72,
+        "qrScanner": 99
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER2856-01",
@@ -2204,7 +3164,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:23:25.193Z",
-      "updated_at": "2026-11-13T10:23:25.193Z"
+      "updated_at": "2026-11-13T10:23:25.193Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 90,
+        "relayModule": 94,
+        "powerSupply": 89,
+        "disinfectantPump": 77,
+        "deodorizerPump": 74,
+        "mistNozzles": 97,
+        "dcFan": 89,
+        "heatingElement": 99,
+        "doorLock": 78,
+        "coinAcceptor": 85,
+        "qrScanner": 76
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST-0050",
@@ -2216,7 +3191,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:24:30.067Z",
-      "updated_at": "2026-11-13T10:24:30.067Z"
+      "updated_at": "2026-11-13T10:24:30.067Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 92,
+        "relayModule": 76,
+        "powerSupply": 75,
+        "disinfectantPump": 99,
+        "deodorizerPump": 80,
+        "mistNozzles": 75,
+        "dcFan": 75,
+        "heatingElement": 64,
+        "doorLock": 84,
+        "coinAcceptor": 75,
+        "qrScanner": 98
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER7054-01",
@@ -2228,7 +3218,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:30:57.808Z",
-      "updated_at": "2026-11-13T10:30:57.808Z"
+      "updated_at": "2026-11-13T10:30:57.808Z",
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 91,
+        "relayModule": 87,
+        "powerSupply": 76,
+        "disinfectantPump": 90,
+        "deodorizerPump": 93,
+        "mistNozzles": 92,
+        "dcFan": 96,
+        "heatingElement": 71,
+        "doorLock": 73,
+        "coinAcceptor": 82,
+        "qrScanner": 73
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER8687-01",
@@ -2240,7 +3245,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:38:51.729Z",
-      "updated_at": "2026-11-13T10:38:51.729Z"
+      "updated_at": "2026-11-13T10:38:51.729Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 92,
+        "relayModule": 88,
+        "powerSupply": 87,
+        "disinfectantPump": 91,
+        "deodorizerPump": 88,
+        "mistNozzles": 79,
+        "dcFan": 91,
+        "heatingElement": 93,
+        "doorLock": 88,
+        "coinAcceptor": 83,
+        "qrScanner": 82
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST-6357",
@@ -2252,7 +3272,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T10:38:56.364Z",
-      "updated_at": "2026-11-13T10:38:56.364Z"
+      "updated_at": "2026-11-13T10:38:56.364Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 98,
+        "relayModule": 86,
+        "powerSupply": 73,
+        "disinfectantPump": 73,
+        "deodorizerPump": 82,
+        "mistNozzles": 77,
+        "dcFan": 73,
+        "heatingElement": 87,
+        "doorLock": 74,
+        "coinAcceptor": 85,
+        "qrScanner": 96
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER1788-01",
@@ -2264,7 +3299,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T11:04:30.173Z",
-      "updated_at": "2026-11-13T11:04:30.173Z"
+      "updated_at": "2026-11-13T11:04:30.173Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 73,
+        "relayModule": 77,
+        "powerSupply": 98,
+        "disinfectantPump": 76,
+        "deodorizerPump": 74,
+        "mistNozzles": 82,
+        "dcFan": 74,
+        "heatingElement": 94,
+        "doorLock": 87,
+        "coinAcceptor": 72,
+        "qrScanner": 79
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER615052-01",
@@ -2276,7 +3326,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T11:08:16.158Z",
-      "updated_at": "2026-11-13T11:08:16.158Z"
+      "updated_at": "2026-11-13T11:08:16.158Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 96,
+        "relayModule": 92,
+        "powerSupply": 91,
+        "disinfectantPump": 75,
+        "deodorizerPump": 92,
+        "mistNozzles": 99,
+        "dcFan": 79,
+        "heatingElement": 77,
+        "doorLock": 80,
+        "coinAcceptor": 75,
+        "qrScanner": 90
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER143568-01",
@@ -2288,7 +3353,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T11:08:31.441Z",
-      "updated_at": "2026-11-13T11:08:31.441Z"
+      "updated_at": "2026-11-13T11:08:31.441Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 84,
+        "relayModule": 84,
+        "powerSupply": 99,
+        "disinfectantPump": 87,
+        "deodorizerPump": 76,
+        "mistNozzles": 95,
+        "dcFan": 99,
+        "heatingElement": 97,
+        "doorLock": 96,
+        "coinAcceptor": 99,
+        "qrScanner": 94
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER7206-01",
@@ -2300,7 +3380,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T11:08:36.755Z",
-      "updated_at": "2026-11-13T11:08:36.755Z"
+      "updated_at": "2026-11-13T11:08:36.755Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 92,
+        "relayModule": 96,
+        "powerSupply": 75,
+        "disinfectantPump": 75,
+        "deodorizerPump": 64,
+        "mistNozzles": 99,
+        "dcFan": 87,
+        "heatingElement": 73,
+        "doorLock": 72,
+        "coinAcceptor": 91,
+        "qrScanner": 94
+      }
     },
     {
       "kiosk_id": "123",
@@ -2312,7 +3407,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T11:14:36.518Z",
-      "updated_at": "2026-11-13T11:14:36.518Z"
+      "updated_at": "2026-11-13T11:14:36.518Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 84,
+        "relayModule": 80,
+        "powerSupply": 95,
+        "disinfectantPump": 87,
+        "deodorizerPump": 72,
+        "mistNozzles": 79,
+        "dcFan": 75,
+        "heatingElement": 97,
+        "doorLock": 80,
+        "coinAcceptor": 75,
+        "qrScanner": 82
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER416254-01",
@@ -2324,7 +3434,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:19:44.173Z",
-      "updated_at": "2026-11-13T12:19:44.173Z"
+      "updated_at": "2026-11-13T12:19:44.173Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 91,
+        "relayModule": 83,
+        "powerSupply": 76,
+        "disinfectantPump": 78,
+        "deodorizerPump": 85,
+        "mistNozzles": 72,
+        "dcFan": 72,
+        "heatingElement": 88,
+        "doorLock": 73,
+        "coinAcceptor": 90,
+        "qrScanner": 85
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER928822-01",
@@ -2336,7 +3461,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:19:49.299Z",
-      "updated_at": "2026-11-13T12:19:49.299Z"
+      "updated_at": "2026-11-13T12:19:49.299Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 80,
+        "relayModule": 80,
+        "powerSupply": 79,
+        "disinfectantPump": 99,
+        "deodorizerPump": 92,
+        "mistNozzles": 99,
+        "dcFan": 79,
+        "heatingElement": 93,
+        "doorLock": 80,
+        "coinAcceptor": 83,
+        "qrScanner": 78
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER383061-01",
@@ -2348,7 +3488,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:20:33.842Z",
-      "updated_at": "2026-11-13T12:20:33.842Z"
+      "updated_at": "2026-11-13T12:20:33.842Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 94,
+        "relayModule": 86,
+        "powerSupply": 97,
+        "disinfectantPump": 89,
+        "deodorizerPump": 78,
+        "mistNozzles": 85,
+        "dcFan": 89,
+        "heatingElement": 95,
+        "doorLock": 94,
+        "coinAcceptor": 97,
+        "qrScanner": 76
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER7654-01",
@@ -2360,7 +3515,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:20:42.748Z",
-      "updated_at": "2026-11-13T12:20:42.748Z"
+      "updated_at": "2026-11-13T12:20:42.748Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 97,
+        "powerSupply": 90,
+        "disinfectantPump": 88,
+        "deodorizerPump": 83,
+        "mistNozzles": 74,
+        "dcFan": 90,
+        "heatingElement": 74,
+        "doorLock": 91,
+        "coinAcceptor": 84,
+        "qrScanner": 79
+      }
     },
     {
       "kiosk_id": "KIOSK-JAYJAY-01",
@@ -2372,7 +3542,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T15:52:32.211Z",
-      "updated_at": "2026-11-13T15:52:32.211Z"
+      "updated_at": "2026-11-13T15:52:32.211Z",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 82,
+        "relayModule": 82,
+        "powerSupply": 97,
+        "disinfectantPump": 77,
+        "deodorizerPump": 86,
+        "mistNozzles": 81,
+        "dcFan": 97,
+        "heatingElement": 75,
+        "doorLock": 94,
+        "coinAcceptor": 89,
+        "qrScanner": 72
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER809249-01",
@@ -2384,7 +3569,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:38:08.113Z",
-      "updated_at": "2026-11-13T12:38:08.113Z"
+      "updated_at": "2026-11-13T12:38:08.113Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 85,
+        "relayModule": 85,
+        "powerSupply": 98,
+        "disinfectantPump": 76,
+        "deodorizerPump": 87,
+        "mistNozzles": 78,
+        "dcFan": 82,
+        "heatingElement": 74,
+        "doorLock": 91,
+        "coinAcceptor": 92,
+        "qrScanner": 95
+      }
     },
     {
       "kiosk_id": "KIOSK-OWNER6259-01",
@@ -2396,7 +3596,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:38:20.366Z",
-      "updated_at": "2026-11-13T12:38:20.366Z"
+      "updated_at": "2026-11-13T12:38:20.366Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 95,
+        "relayModule": 87,
+        "powerSupply": 76,
+        "disinfectantPump": 82,
+        "deodorizerPump": 73,
+        "mistNozzles": 84,
+        "dcFan": 76,
+        "heatingElement": 92,
+        "doorLock": 73,
+        "coinAcceptor": 86,
+        "qrScanner": 73
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER233362-01",
@@ -2408,7 +3623,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:46:52.341Z",
-      "updated_at": "2026-11-13T12:46:52.341Z"
+      "updated_at": "2026-11-13T12:46:52.341Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 98,
+        "relayModule": 94,
+        "powerSupply": 77,
+        "disinfectantPump": 77,
+        "deodorizerPump": 86,
+        "mistNozzles": 85,
+        "dcFan": 93,
+        "heatingElement": 79,
+        "doorLock": 86,
+        "coinAcceptor": 77,
+        "qrScanner": 72
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER094874-01",
@@ -2420,7 +3650,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T12:59:20.955Z",
-      "updated_at": "2026-11-13T12:59:20.955Z"
+      "updated_at": "2026-11-13T12:59:20.955Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 73,
+        "powerSupply": 78,
+        "disinfectantPump": 72,
+        "deodorizerPump": 87,
+        "mistNozzles": 82,
+        "dcFan": 94,
+        "heatingElement": 82,
+        "doorLock": 75,
+        "coinAcceptor": 84,
+        "qrScanner": 91
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER831245-01",
@@ -2432,7 +3677,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T13:00:28.320Z",
-      "updated_at": "2026-11-13T13:00:28.320Z"
+      "updated_at": "2026-11-13T13:00:28.320Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 98,
+        "relayModule": 94,
+        "powerSupply": 73,
+        "disinfectantPump": 97,
+        "deodorizerPump": 86,
+        "mistNozzles": 97,
+        "dcFan": 93,
+        "heatingElement": 87,
+        "doorLock": 78,
+        "coinAcceptor": 77,
+        "qrScanner": 80
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER472730-01",
@@ -2444,7 +3704,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T13:32:44.738Z",
-      "updated_at": "2026-11-13T13:32:44.738Z"
+      "updated_at": "2026-11-13T13:32:44.738Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 86,
+        "relayModule": 86,
+        "powerSupply": 81,
+        "disinfectantPump": 85,
+        "deodorizerPump": 90,
+        "mistNozzles": 77,
+        "dcFan": 81,
+        "heatingElement": 87,
+        "doorLock": 82,
+        "coinAcceptor": 93,
+        "qrScanner": 84
+      }
     },
     {
       "kiosk_id": "KIOSK-BUYER460681-01",
@@ -2456,7 +3731,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T13:47:34.617Z",
-      "updated_at": "2026-11-13T13:47:34.617Z"
+      "updated_at": "2026-11-13T13:47:34.617Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 80,
+        "relayModule": 88,
+        "powerSupply": 83,
+        "disinfectantPump": 99,
+        "deodorizerPump": 96,
+        "mistNozzles": 83,
+        "dcFan": 91,
+        "heatingElement": 77,
+        "doorLock": 92,
+        "coinAcceptor": 79,
+        "qrScanner": 78
+      }
     },
     {
       "kiosk_id": "KIOSK-CLARAREYES-01",
@@ -2468,7 +3758,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T14:35:07.164Z",
-      "updated_at": "2026-11-13T14:35:07.164Z"
+      "updated_at": "2026-11-13T14:35:07.164Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 81,
+        "relayModule": 77,
+        "powerSupply": 90,
+        "disinfectantPump": 84,
+        "deodorizerPump": 75,
+        "mistNozzles": 86,
+        "dcFan": 78,
+        "heatingElement": 94,
+        "doorLock": 83,
+        "coinAcceptor": 80,
+        "qrScanner": 87
+      }
     },
     {
       "kiosk_id": "KIOSK-CLARAREYES12-01",
@@ -2480,7 +3785,22 @@
       "current_activity": "Order #KIX-20261113-4144 paid ₱75 via Bill Acceptor",
       "error_code": null,
       "last_heartbeat": "2026-11-13T15:51:23.654Z",
-      "updated_at": "2026-11-13T15:51:23.654Z"
+      "updated_at": "2026-11-13T15:51:23.654Z",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 76,
+        "relayModule": 80,
+        "powerSupply": 95,
+        "disinfectantPump": 75,
+        "deodorizerPump": 62,
+        "mistNozzles": 75,
+        "dcFan": 95,
+        "heatingElement": 81,
+        "doorLock": 84,
+        "coinAcceptor": 95,
+        "qrScanner": 86
+      }
     },
     {
       "kiosk_id": "KIOSK-FULLTEST-01",
@@ -2492,7 +3812,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-13T15:49:28.259Z",
-      "updated_at": "2026-11-13T15:49:28.259Z"
+      "updated_at": "2026-11-13T15:49:28.259Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 89,
+        "relayModule": 73,
+        "powerSupply": 90,
+        "disinfectantPump": 80,
+        "deodorizerPump": 75,
+        "mistNozzles": 78,
+        "dcFan": 86,
+        "heatingElement": 86,
+        "doorLock": 99,
+        "coinAcceptor": 84,
+        "qrScanner": 87
+      }
     },
     {
       "kiosk_id": "KIOSK-FRESHOWNERTEST-01",
@@ -2504,7 +3839,22 @@
       "current_activity": "Order #KIX-20261113-2330 paid ₱50 via Bill Acceptor",
       "error_code": null,
       "last_heartbeat": "2026-11-13T15:51:53.634Z",
-      "updated_at": "2026-11-13T15:51:53.634Z"
+      "updated_at": "2026-11-13T15:51:53.634Z",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 91,
+        "relayModule": 62,
+        "powerSupply": 80,
+        "disinfectantPump": 86,
+        "deodorizerPump": 81,
+        "mistNozzles": 72,
+        "dcFan": 80,
+        "heatingElement": 76,
+        "doorLock": 81,
+        "coinAcceptor": 82,
+        "qrScanner": 81
+      }
     },
     {
       "kiosk_id": "KIOSK-TESTEST-01",
@@ -2516,7 +3866,22 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-15T13:36:57.842Z",
-      "updated_at": "2026-11-15T13:36:57.842Z"
+      "updated_at": "2026-11-15T13:36:57.842Z",
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 84,
+        "relayModule": 76,
+        "powerSupply": 95,
+        "disinfectantPump": 87,
+        "deodorizerPump": 84,
+        "mistNozzles": 87,
+        "dcFan": 87,
+        "heatingElement": 93,
+        "doorLock": 92,
+        "coinAcceptor": 79,
+        "qrScanner": 74
+      }
     },
     {
       "kiosk_id": "KIOSK-1234-01",
@@ -2528,7 +3893,22 @@
       "current_activity": "Preparing chamber... (1%)",
       "error_code": null,
       "last_heartbeat": "2026-11-20T13:59:04.818Z",
-      "updated_at": "2026-11-20T13:59:04.818Z"
+      "updated_at": "2026-11-20T13:59:04.818Z",
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 74,
+        "relayModule": 90,
+        "powerSupply": 85,
+        "disinfectantPump": 85,
+        "deodorizerPump": 86,
+        "mistNozzles": 77,
+        "dcFan": 93,
+        "heatingElement": 79,
+        "doorLock": 94,
+        "coinAcceptor": 85,
+        "qrScanner": 88
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST1234-01",
@@ -2540,7 +3920,22 @@
       "current_activity": "Customer loading footwear for Order #KIX-20261120-3468",
       "error_code": null,
       "last_heartbeat": "2026-11-20T14:57:41.641Z",
-      "updated_at": "2026-11-20T14:57:41.641Z"
+      "updated_at": "2026-11-20T14:57:41.641Z",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 94,
+        "relayModule": 74,
+        "powerSupply": 85,
+        "disinfectantPump": 89,
+        "deodorizerPump": 94,
+        "mistNozzles": 89,
+        "dcFan": 89,
+        "heatingElement": 75,
+        "doorLock": 94,
+        "coinAcceptor": 85,
+        "qrScanner": 88
+      }
     },
     {
       "kiosk_id": "KIOSK-TEST1234-02",
@@ -2552,7 +3947,22 @@
       "current_activity": "Customer loading footwear for Order #KIX-20261120-2051",
       "error_code": null,
       "last_heartbeat": "2026-11-20T14:58:09.877Z",
-      "updated_at": "2026-11-20T14:58:09.877Z"
+      "updated_at": "2026-11-20T14:58:09.877Z",
+      "parts_health": {
+        "disinfectantReservoir": 90,
+        "deodorizerReservoir": 94,
+        "esp32": 83,
+        "relayModule": 87,
+        "powerSupply": 84,
+        "disinfectantPump": 82,
+        "deodorizerPump": 77,
+        "mistNozzles": 76,
+        "dcFan": 76,
+        "heatingElement": 92,
+        "doorLock": 97,
+        "coinAcceptor": 90,
+        "qrScanner": 85
+      }
     },
     {
       "kiosk_id": "KIOSK-SAMPLETESTER-01",
@@ -2564,10 +3974,112 @@
       "current_activity": "Idle - Ready for customer",
       "error_code": null,
       "last_heartbeat": "2026-11-22T14:08:32.355Z",
-      "updated_at": "2026-11-22T14:08:32.355Z"
+      "updated_at": "2026-11-22T14:08:32.355Z",
+      "parts_health": {
+        "disinfectantReservoir": 89,
+        "deodorizerReservoir": 93,
+        "esp32": 73,
+        "relayModule": 77,
+        "powerSupply": 98,
+        "disinfectantPump": 76,
+        "deodorizerPump": 95,
+        "mistNozzles": 74,
+        "dcFan": 86,
+        "heatingElement": 74,
+        "doorLock": 95,
+        "coinAcceptor": 92,
+        "qrScanner": 95
+      }
+    },
+    {
+      "kiosk_id": "KIOSK-ALJON-01",
+      "status": "online",
+      "door_locked": 0,
+      "water_level_pct": 100,
+      "soap_level_pct": 100,
+      "current_order_id": "KIX-20261201-4665",
+      "current_activity": "Order #KIX-20261201-4665 paid ₱60 via Coin Slot",
+      "error_code": null,
+      "last_heartbeat": "2026-12-01T14:48:45.398Z",
+      "updated_at": "2026-12-01T14:48:45.398Z",
+      "parts_health": {
+        "disinfectantReservoir": 100,
+        "deodorizerReservoir": 100,
+        "esp32": 72,
+        "relayModule": 88,
+        "powerSupply": 95,
+        "disinfectantPump": 95,
+        "deodorizerPump": 76,
+        "mistNozzles": 91,
+        "dcFan": 91,
+        "heatingElement": 97,
+        "doorLock": 88,
+        "coinAcceptor": 83,
+        "qrScanner": 98
+      }
     }
   ],
   "transactions": [
+    {
+      "id": "TX-1796136525378",
+      "order_id": "KIX-20261201-4665",
+      "kiosk_id": "KIOSK-ALJON-01",
+      "shoe_type": "Leather Footwear",
+      "service_tier": "brush+sanitizing",
+      "service_name": "Brush Cleaning + Sanitizing & Deodorizing",
+      "services": "[{\"id\":\"brush\",\"name\":\"Brush Cleaning\",\"price\":20},{\"id\":\"sanitizing\",\"name\":\"Sanitizing & Deodorizing\",\"price\":20}]",
+      "addons": "[{\"id\":\"dryer\",\"name\":\"Dryer\",\"price\":20}]",
+      "base_price": 40,
+      "addons_price": 20,
+      "total_amount": 60,
+      "payment_method": "coins",
+      "payment_status": "paid",
+      "payment_ref": "KIX-20261201-1720",
+      "cleaning_status": "pending",
+      "started_at": "2026-12-01T14:48:45.382Z",
+      "completed_at": null,
+      "created_at": "2026-12-01T14:48:45.382Z"
+    },
+    {
+      "id": "TX-1796135429981",
+      "order_id": "KIX-20261201-6980",
+      "kiosk_id": "KIOSK-ALJON-01",
+      "shoe_type": "Synthetic Shoes",
+      "service_tier": "deodorizer",
+      "service_name": "Deodorizer",
+      "services": "[{\"id\":\"deodorizer\",\"name\":\"Deodorizer\",\"price\":20}]",
+      "addons": "[]",
+      "base_price": 20,
+      "addons_price": 0,
+      "total_amount": 20,
+      "payment_method": "coins",
+      "payment_status": "paid",
+      "payment_ref": "KIX-20261201-8480",
+      "cleaning_status": "completed",
+      "started_at": "2026-12-01T14:30:29.986Z",
+      "completed_at": "2026-12-01T14:30:34.896Z",
+      "created_at": "2026-12-01T14:30:29.986Z"
+    },
+    {
+      "id": "TX-1796048072023",
+      "order_id": "KIX-20261130-5529",
+      "kiosk_id": "KIOSK-01-MAIN",
+      "shoe_type": "Canvas Shoes",
+      "service_tier": "deodorizer",
+      "service_name": "Deodorizer",
+      "services": "[{\"id\":\"deodorizer\",\"name\":\"Deodorizer\",\"price\":20}]",
+      "addons": "[]",
+      "base_price": 20,
+      "addons_price": 0,
+      "total_amount": 20,
+      "payment_method": "none",
+      "payment_status": "cancelled",
+      "payment_ref": null,
+      "cleaning_status": "cancelled",
+      "started_at": "2026-11-30T14:14:32.027Z",
+      "completed_at": null,
+      "created_at": "2026-11-30T14:14:32.027Z"
+    },
     {
       "id": "TX-1795356487320",
       "order_id": "KIX-20261122-8461",
@@ -3310,5 +4822,47 @@
       "created_at": "2026-11-12T17:43:54.310Z"
     }
   ],
-  "tokens": []
+  "tokens": [],
+  "shoe_types": [
+    {
+      "id": "sports",
+      "name": "Sports Footwear",
+      "description": "Running shoes, basketball shoes, athletic trainers",
+      "badge": "Active Mesh Care",
+      "material_care_note": "Soft-brush cleaning and sanitizing mist keep breathable athletic shoes fresh.",
+      "image_key": "sports",
+      "image_url": "/shoes/sports.png",
+      "is_active": 1,
+      "sort_order": 1,
+      "created_at": "2026-12-01T14:45:34.365Z",
+      "updated_at": "2026-12-01T14:45:34.365Z"
+    },
+    {
+      "id": "leather",
+      "name": "Leather Footwear",
+      "description": "Dress shoes, leather sneakers, school shoes",
+      "badge": "Gentle Leather Care",
+      "material_care_note": "Gentle soft bristles and low-moisture sanitizing mist clean leather without soaking.",
+      "image_key": "leather",
+      "image_url": "/shoes/leather.png",
+      "is_active": 1,
+      "sort_order": 2,
+      "created_at": "2026-12-01T14:45:34.365Z",
+      "updated_at": "2026-12-01T14:45:34.365Z"
+    },
+    {
+      "id": "non-leather",
+      "name": "Non-Leather Footwear",
+      "description": "Canvas, mesh, synthetic, suede, and casual shoes",
+      "badge": "Everyday Fabric Care",
+      "material_care_note": "Balanced soft-brush and sanitizing mist care tailored for fabric and synthetic shoes.",
+      "image_key": "canvas",
+      "image_url": "/shoes/canvas.png",
+      "is_active": 1,
+      "sort_order": 3,
+      "created_at": "2026-12-01T14:45:34.365Z",
+      "updated_at": "2026-12-01T14:45:34.365Z"
+    }
+  ],
+  "inquiries": []
 }

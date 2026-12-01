@@ -20,68 +20,60 @@ let pool = null;
 let isDbConnected = false;
 let hasRunAutoMigration = false;
 
-// The 4 approved shoe types the Shoe Care Station supports out of the box.
+// The 3 approved footwear categories the Shoe Care Station supports out of the box.
 export const DEFAULT_SHOE_TYPES = [
   {
-    id: 'leather',
-    name: 'Leather Shoes',
-    description: 'Dress shoes, leather sneakers, school shoes',
-    badge: 'Gentle Mist Care',
-    material_care_note: 'Low-moisture fine mist keeps leather linings fresh without soaking.',
-    image_key: 'leather',
-    image_url: '/shoes/leather.png',
+    id: 'sports',
+    name: 'Sports Footwear',
+    description: 'Running shoes, basketball shoes, athletic trainers',
+    badge: 'Active Mesh Care',
+    material_care_note: 'Soft-brush cleaning and sanitizing mist keep breathable athletic shoes fresh.',
+    image_key: 'sports',
+    image_url: '/shoes/sports.png',
     is_active: 1,
     sort_order: 1,
   },
   {
-    id: 'canvas',
-    name: 'Canvas Shoes',
-    description: 'Canvas sneakers, casual shoes',
-    badge: 'Breathable Mist Care',
-    material_care_note: 'Breathable canvas takes the mist evenly and dries quickly with warm air.',
-    image_key: 'canvas',
-    image_url: '/shoes/canvas.png',
+    id: 'leather',
+    name: 'Leather Footwear',
+    description: 'Dress shoes, leather sneakers, school shoes',
+    badge: 'Gentle Leather Care',
+    material_care_note: 'Gentle soft bristles and low-moisture sanitizing mist clean leather without soaking.',
+    image_key: 'leather',
+    image_url: '/shoes/leather.png',
     is_active: 1,
     sort_order: 2,
   },
   {
-    id: 'mesh',
-    name: 'Mesh Shoes',
-    description: 'Running shoes, basketball shoes',
-    badge: 'Airflow Mist Care',
-    material_care_note: 'Open mesh lets mist and warm air circulate through the whole shoe.',
-    image_key: 'mesh',
-    image_url: '/shoes/mesh.png',
+    id: 'non-leather',
+    name: 'Non-Leather Footwear',
+    description: 'Canvas, mesh, synthetic, suede, and casual shoes',
+    badge: 'Everyday Fabric Care',
+    material_care_note: 'Balanced soft-brush and sanitizing mist care tailored for fabric and synthetic shoes.',
+    image_key: 'canvas',
+    image_url: '/shoes/canvas.png',
     is_active: 1,
     sort_order: 3,
-  },
-  {
-    id: 'synthetic',
-    name: 'Synthetic Shoes',
-    description: 'PU leather sneakers, sports shoes',
-    badge: 'Surface Safe Mist',
-    material_care_note: 'Synthetic uppers stay dry outside while the mist treats the inside.',
-    image_key: 'synthetic',
-    image_url: '/shoes/synthetic.png',
-    is_active: 1,
-    sort_order: 4,
   },
 ];
 
 const SHOE_TYPE_KEYWORDS = [
-  ['leather', 'Leather Shoes'],
-  ['canvas', 'Canvas Shoes'],
-  ['mesh', 'Mesh Shoes'],
-  ['synthetic', 'Synthetic Shoes'],
+  ['non-leather', 'Non-Leather Footwear'],
+  ['non leather', 'Non-Leather Footwear'],
+  ['sport', 'Sports Footwear'],
+  ['mesh', 'Sports Footwear'],
+  ['leather', 'Leather Footwear'],
+  ['canvas', 'Non-Leather Footwear'],
+  ['synthetic', 'Non-Leather Footwear'],
 ];
 
-// Standardized shoe type helper: keeps the 4 approved types and any custom Web Admin type.
+// Standardized shoe type helper: keeps the 3 approved types and any custom Web Admin type.
 export function normalizeShoeType(rawType) {
-  if (!rawType) return 'Other Shoes';
+  if (!rawType) return 'Non-Leather Footwear';
   const val =
     typeof rawType === 'object' ? String(rawType.name || rawType.id || '') : String(rawType);
   const clean = val.trim();
-  if (!clean) return 'Other Shoes';
+  if (!clean) return 'Non-Leather Footwear';
   const lower = clean.toLowerCase();
 
   const known = (memoryStore.shoe_types || []).find(
@@ -96,11 +88,11 @@ export function normalizeShoeType(rawType) {
 }
 
 export const CLEANING_SERVICE_CATALOG = {
-  disinfectant: { id: 'disinfectant', name: 'Disinfectant', price: 20 },
-  deodorizer: { id: 'deodorizer', name: 'Deodorizer', price: 20 },
+  brush: { id: 'brush', name: 'Brush Cleaning', price: 20 },
+  sanitizing: { id: 'sanitizing', name: 'Sanitizing & Deodorizing', price: 20 },
 };
 
-/** Which cleaning lanes a tier/name string mentions (legacy sanitation/disinfection count as disinfectant). */
+/** Which cleaning services a tier/name string mentions (combines disinfectant + deodorizer into sanitizing). */
 function detectCleaningIds(...rawValues) {
   const combined = rawValues
     .flat()
@@ -108,18 +100,23 @@ function detectCleaningIds(...rawValues) {
     .join(' ')
     .toLowerCase();
   const ids = [];
-  if (combined.includes('disinfect') || combined.includes('sanit') || combined.includes('deep')) {
-    ids.push('disinfectant');
+  if (combined.includes('brush')) {
+    ids.push('brush');
   }
-  if (combined.includes('deodor')) {
-    ids.push('deodorizer');
+  if (
+    combined.includes('sanit') ||
+    combined.includes('disinfect') ||
+    combined.includes('deodor') ||
+    combined.includes('deep')
+  ) {
+    ids.push('sanitizing');
   }
   return ids;
 }
 
 /**
  * Normalize the cleaning services of an order into [{ id, name, price }].
- * Accepts a services array, a joined tier ("disinfectant+deodorizer") or a joined name.
+ * Accepts a services array, a joined tier ("brush+sanitizing") or a joined name.
  */
 export function normalizeServices(rawServices, rawTier, rawName) {
   let list = rawServices;
@@ -132,7 +129,7 @@ export function normalizeServices(rawServices, rawTier, rawName) {
   }
   const fromList = Array.isArray(list) ? detectCleaningIds(list) : [];
   const ids = fromList.length > 0 ? fromList : detectCleaningIds(rawTier, rawName);
-  const finalIds = ids.length > 0 ? ids : ['disinfectant'];
+  const finalIds = ids.length > 0 ? ids : ['sanitizing'];
   return finalIds.map((id) => {
     const match = Array.isArray(list)
       ? list.find((s) => detectCleaningIds(s).includes(id) && Number.isFinite(Number(s?.price)))
@@ -144,14 +141,14 @@ export function normalizeServices(rawServices, rawTier, rawName) {
   });
 }
 
-// Standardized service tier helper ('disinfectant' | 'deodorizer' | 'disinfectant+deodorizer')
+// Standardized service tier helper ('brush' | 'sanitizing' | 'brush+sanitizing')
 export function normalizeServiceTier(rawTier, rawName, rawServices) {
   return normalizeServices(rawServices, rawTier, rawName)
     .map((s) => s.id)
     .join('+');
 }
 
-// Standardized service name helper ('Disinfectant' | 'Deodorizer' | 'Disinfectant + Deodorizer')
+// Standardized service name helper ('Brush Cleaning' | 'Sanitizing & Deodorizing' | 'Brush Cleaning + Sanitizing & Deodorizing')
 export function normalizeServiceName(rawName, rawTier, rawServices) {
   return normalizeServices(rawServices, rawTier, rawName)
     .map((s) => s.name)
@@ -577,12 +574,22 @@ export const memoryStore = {
   inquiries: [],
 };
 
+function isLegacyDefaultShoeTypes(list) {
+  if (!Array.isArray(list) || list.length !== 4) return false;
+  const ids = list.map((s) => String(s.id || '').toLowerCase()).sort().join(',');
+  return ids === 'canvas,leather,mesh,synthetic';
+}
+
 /**
- * Bring a loaded store up to the current hardware model: seed shoe types, give every
- * kiosk a 13-part health map, and drop legacy UV / brush service descriptions.
+ * Bring a loaded store up to the current hardware model: seed/upgrade shoe types, give every
+ * kiosk a 13-part health map, and normalize service descriptions.
  */
 function upgradeMemoryStoreShape() {
-  if (!Array.isArray(memoryStore.shoe_types) || memoryStore.shoe_types.length === 0) {
+  if (
+    !Array.isArray(memoryStore.shoe_types) ||
+    memoryStore.shoe_types.length === 0 ||
+    isLegacyDefaultShoeTypes(memoryStore.shoe_types)
+  ) {
     const nowIso = new Date().toISOString();
     memoryStore.shoe_types = DEFAULT_SHOE_TYPES.map((s) => ({ ...s, created_at: nowIso, updated_at: nowIso }));
   }
@@ -694,8 +701,18 @@ async function ensureMySqlSchemaUpgraded(dbPool) {
         INDEX idx_shoe_types_active_sort (is_active, sort_order)
       )
     `);
-    const [shoeTypeCount] = await dbPool.query('SELECT COUNT(*) AS total FROM shoe_types');
-    if (Number(shoeTypeCount[0]?.total || 0) === 0) {
+    const [existingShoeRows] = await dbPool.query('SELECT id FROM shoe_types');
+    const shouldSeedShoeTypes =
+      existingShoeRows.length === 0 || isLegacyDefaultShoeTypes(existingShoeRows);
+    if (shouldSeedShoeTypes) {
+      if (existingShoeRows.length > 0) {
+        await dbPool.query('DELETE FROM shoe_types WHERE id IN (?, ?, ?, ?)', [
+          'leather',
+          'canvas',
+          'mesh',
+          'synthetic',
+        ]);
+      }
       for (const s of DEFAULT_SHOE_TYPES) {
         await dbPool.query(
           `INSERT INTO shoe_types (id, name, description, badge, material_care_note, image_key, image_url, is_active, sort_order)

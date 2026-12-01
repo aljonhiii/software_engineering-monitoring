@@ -550,3 +550,38 @@ export async function registerKioskLocation(req, res) {
     res.status(500).json({ success: false, message: 'Internal server error while saving kiosk location.' });
   }
 }
+
+/**
+ * POST /api/machine/skip-location
+ * Allows an owner to skip kiosk location setup during first-time onboarding and finish it later in Settings.
+ */
+export async function skipKioskLocationSetup(req, res) {
+  try {
+    const userId = req.user.id;
+    const db = await getDbConnection();
+
+    if (db) {
+      await db.query('UPDATE users SET onboarding_completed = 1, updated_at = NOW() WHERE id = ?', [userId]);
+    } else {
+      const u = memoryStore.users.find((row) => row.id === userId);
+      if (u) {
+        u.onboarding_completed = 1;
+        u.updated_at = new Date().toISOString();
+      }
+      saveMemoryStore();
+    }
+
+    const ownerKioskIds = (await getAuthorizedKioskIdsForUser(req.user)) || [];
+    const pendingLocationKioskIds = await getPendingLocationKioskIds(req.user, ownerKioskIds);
+
+    res.json({
+      success: true,
+      message: 'Location setup skipped. You can set your kiosk location anytime in Settings.',
+      onboardingCompleted: true,
+      pendingLocationKioskIds,
+    });
+  } catch (err) {
+    console.error('[Machine] skipKioskLocationSetup error:', err);
+    res.status(500).json({ success: false, message: 'Internal server error while skipping location setup.' });
+  }
+}

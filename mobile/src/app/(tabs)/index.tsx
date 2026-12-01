@@ -28,7 +28,7 @@ import { DigitalReceiptModal } from '../../components/common/DigitalReceiptModal
 export default function DashboardScreen() {
   const router = useRouter();
   const { socket } = useSocket();
-  const { user } = useAuth();
+  const { user, isOwner } = useAuth();
 
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [salesReport, setSalesReport] = useState<SalesReport | null>(null);
@@ -152,6 +152,24 @@ export default function DashboardScreen() {
   const ownedKiosks = activeKiosks;
   const hasMultipleKiosks = activeKiosks.length > 1;
   const fleetHealth = stats?.fleetHealth;
+  const pendingLocationIds = isOwner ? user?.pendingLocationKioskIds || [] : [];
+  const firstPendingKioskId = pendingLocationIds[0];
+  const firstPendingKiosk = ownedKiosks.find((k) => k.id === firstPendingKioskId);
+
+  const handleSetupPendingLocation = () => {
+    if (pendingLocationIds.length === 1 && firstPendingKioskId) {
+      router.push({
+        pathname: '/(onboarding)/location-method',
+        params: {
+          mode: 'settings',
+          kioskId: firstPendingKioskId,
+          ...(firstPendingKiosk?.name ? { kioskName: firstPendingKiosk.name } : {}),
+        },
+      });
+    } else {
+      router.push('/(tabs)/settings');
+    }
+  };
 
   // Label for the kiosk switcher button
   const switcherLabel = selectedKioskId
@@ -184,6 +202,32 @@ export default function DashboardScreen() {
           />
         }
       >
+        {/* Reminder banner when owner skipped location setup so they can finish it anytime */}
+        {pendingLocationIds.length > 0 && (
+          <View style={styles.locationReminderCard}>
+            <View style={styles.locationReminderLeft}>
+              <View style={styles.locationReminderIcon}>
+                <Ionicons name="location-outline" size={18} color="#B45309" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.locationReminderTitle}>Kiosk location not set yet</Text>
+                <Text style={styles.locationReminderSub}>
+                  {pendingLocationIds.length === 1
+                    ? 'Set your kiosk location anytime so customers can find it on the map.'
+                    : `${pendingLocationIds.length} kiosks still need a saved location.`}
+                </Text>
+              </View>
+            </View>
+            <TouchableOpacity
+              style={styles.locationReminderBtn}
+              onPress={handleSetupPendingLocation}
+              activeOpacity={0.8}
+            >
+              <Text style={styles.locationReminderBtnText}>Set Up</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* ── Plain Minimal Kiosk Selector Pill (No color / neutral) ── */}
         {hasMultipleKiosks && (
           <View style={styles.switcherWrapper}>
@@ -632,4 +676,53 @@ const styles = StyleSheet.create({
   switcherOptionText: { flex: 1 },
   switcherOptionName: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
   switcherOptionSub: { fontSize: 11, color: '#64748B', marginTop: 1 },
+  locationReminderCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    backgroundColor: '#FFFBEB',
+    borderWidth: 1,
+    borderColor: '#FDE68A',
+    borderRadius: BorderRadius.cardLarge,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginBottom: Spacing.md,
+  },
+  locationReminderLeft: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  locationReminderIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#FEF3C7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  locationReminderTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  locationReminderSub: {
+    fontSize: 11.5,
+    color: '#B45309',
+    lineHeight: 16,
+    marginTop: 1,
+  },
+  locationReminderBtn: {
+    backgroundColor: '#1E293B',
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+  },
+  locationReminderBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
 });
