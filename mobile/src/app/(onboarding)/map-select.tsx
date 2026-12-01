@@ -164,8 +164,8 @@ export default function MapSelectScreen() {
             <Text style={styles.screenTitle}>Set location</Text>
             <Text style={styles.screenSubtitle}>
               {settingsMode
-                ? 'Move the pin to the new location in Zamboanga City.'
-                : 'Move the pin to where your kiosk is placed in Zamboanga City.'}
+                ? 'Move the pin to this kiosk’s new installation spot in Zamboanga City.'
+                : 'Hi, please confirm your physical kiosk installation location in Zamboanga City.'}
             </Text>
             <KioskTargetBadge {...target} />
           </View>

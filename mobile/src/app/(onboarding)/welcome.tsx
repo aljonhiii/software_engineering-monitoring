@@ -20,9 +20,9 @@ import { skipKioskLocationSetupApi } from '../../api/machineApi';
 const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 const FEATURES = [
-  { icon: 'activity' as const, label: 'Live kiosk status and health' },
-  { icon: 'map-pin' as const, label: 'Kiosk location setup anytime' },
-  { icon: 'bar-chart-2' as const, label: 'Daily sales and order tracking' },
+  { icon: 'activity' as const, label: 'Real-time kiosk monitoring' },
+  { icon: 'map-pin' as const, label: 'Location management' },
+  { icon: 'bar-chart-2' as const, label: 'Revenue & usage tracking' },
 ];
 
 export default function WelcomeScreen() {
@@ -63,9 +63,11 @@ export default function WelcomeScreen() {
 
         {/* Text Section */}
         <View style={styles.textSection}>
-          <Text style={styles.title}>Welcome to KixCleen</Text>
+          <Text style={styles.title}>Let&apos;s get started</Text>
           <Text style={styles.subtitle}>
-            Monitor your kiosk status, track daily sales, and manage your machine right from your phone.
+            Your KixCleen journey starts here. Manage your kiosk, monitor its
+            activity, and keep your shoe-cleaning business connected wherever you
+            go.
           </Text>
         </View>
 
@@ -96,7 +98,7 @@ export default function WelcomeScreen() {
             disabled={isSkipping}
             onPress={() => router.push('/(onboarding)/location-method')}
           >
-            <Text style={styles.pillButtonText}>Set Up Location</Text>
+            <Text style={styles.pillButtonText}>Get Started</Text>
           </TouchableOpacity>
 
           <TouchableOpacity

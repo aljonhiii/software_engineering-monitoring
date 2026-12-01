@@ -139,10 +139,10 @@ export default function ConfirmLocationScreen() {
       completeOnboarding(res.kiosk);
       router.replace('/(tabs)');
       Alert.alert(
-        'Location Saved',
+        'Kiosk Location Confirmed! 🎉',
         Number(params.totalToSetup) > 1
-          ? `All ${params.totalToSetup} kiosk locations have been saved.`
-          : `Your kiosk location at ${address}, ${city} has been saved.`
+          ? `All ${params.totalToSetup} of your KixCleen kiosks now have a registered location. Welcome to your owner monitoring dashboard!`
+          : `Your KixCleen kiosk location has been successfully registered at ${address}, Zamboanga City. Welcome to your owner monitoring dashboard!`
       );
     } catch (err: any) {
       setIsSubmitting(false);

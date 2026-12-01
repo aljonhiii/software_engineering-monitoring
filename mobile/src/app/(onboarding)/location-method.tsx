@@ -192,10 +192,10 @@ export default function LocationMethodScreen() {
             </Text>
             <Text style={styles.screenSubtitle}>
               {!settingsMode
-                ? 'Set where your kiosk is placed so customers can find it on the map. You can also skip this for now.'
+                ? 'Let’s find your kiosk’s home. Register the physical location so you can monitor and manage where your KixCleen machine operates.'
                 : hasSavedSpot
-                ? 'Choose how to set the new location for this kiosk.'
-                : 'Set where this kiosk is placed so it shows up on your dashboard and the public map.'}
+                ? 'Choose how to set this kiosk’s new location. It replaces the saved one on your dashboard and the public locator map.'
+                : 'This kiosk has no location yet. Register where it is installed so it appears on your dashboard and the public locator map.'}
             </Text>
             {isResolvingTarget ? (
               <ActivityIndicator size="small" color={Colors.indigo} style={{ marginTop: 10 }} />
@@ -243,7 +243,7 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'gps' && styles.cardTitleActive,
                 ]}
               >
-                Use my current location
+                I&apos;m at the location
               </Text>
               <Text
                 style={[
@@ -251,7 +251,10 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'gps' && styles.cardSubtitleActive,
                 ]}
               >
-                Use GPS if you are standing where the kiosk is placed.
+                Already at your planned installation site? Let your device detect your current location.
+              </Text>
+              <Text style={styles.cardHelper}>
+                For the most accurate result, stand where your kiosk will be installed.
               </Text>
             </View>
             <View
@@ -292,7 +295,7 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'manual' && styles.cardTitleActive,
                 ]}
               >
-                Choose on the map
+                I&apos;ll choose on the map
               </Text>
               <Text
                 style={[
@@ -300,7 +303,10 @@ export default function LocationMethodScreen() {
                   selectedMethod === 'manual' && styles.cardSubtitleActive,
                 ]}
               >
-                Search a barangay or drag the pin to the exact spot in Zamboanga City.
+                Not at the installation site yet? Search for your city and barangay, then pinpoint the exact location on the map.
+              </Text>
+              <Text style={styles.cardHelper}>
+                Pinpoint your exact spot manually. You can drag the pin to any street in Zamboanga City.
               </Text>
             </View>
             <View
@@ -313,14 +319,14 @@ export default function LocationMethodScreen() {
             </View>
           </TouchableOpacity>
 
-          {/* Helpful Note */}
+          {/* Helpful Guidance Card */}
           <View style={styles.guidanceCard}>
             <View style={styles.guidanceHeader}>
               <Feather name="info" size={14} color="#64748B" />
-              <Text style={styles.guidanceTitle}>You can change this anytime</Text>
+              <Text style={styles.guidanceTitle}>Why register your kiosk location?</Text>
             </View>
             <Text style={styles.guidanceBody}>
-              Your saved location puts this kiosk on the customer locator map. If you are not ready yet, skip for now and set it later in Settings.
+              Your physical coordinates place your kiosk on the public customer locator map and connect live telemetry directly to your owner dashboard.
             </Text>
           </View>
         </View>
