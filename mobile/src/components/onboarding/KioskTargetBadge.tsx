@@ -1,7 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Feather } from '@expo/vector-icons';
-import { Colors } from '../../constants/theme';
 import { KioskLocationTarget, isSettingsMode } from '../../utils/kioskLocationFlow';
 
 /**
@@ -20,7 +19,7 @@ export function KioskTargetBadge({ kioskId, kioskName, stepIndex, totalToSetup, 
 
   return (
     <View style={styles.badge}>
-      <Feather name={settings ? 'edit-3' : 'map-pin'} size={12} color={Colors.indigo} />
+      <Feather name={settings ? 'edit-3' : 'map-pin'} size={12} color="#64748B" />
       <Text style={styles.text} numberOfLines={2}>
         {showStepCount ? (
           <>
@@ -46,17 +45,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: 'rgba(79, 70, 229, 0.08)',
+    backgroundColor: '#F8FAFC',
     borderWidth: 1,
-    borderColor: 'rgba(79, 70, 229, 0.18)',
+    borderColor: '#262727',
   },
   text: {
     flexShrink: 1,
-    fontSize: 12,
-    color: '#334155',
+    fontSize: 14,
+    color: '#64748B',
   },
   lead: {
     fontWeight: '600',
-    color: Colors.indigo,
+    color: '#3b3d41',
   },
 });

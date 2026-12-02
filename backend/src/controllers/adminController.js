@@ -739,10 +739,10 @@ export async function getAdminBuyers(req, res) {
 
 /**
  * POST /api/admin/buyers
- * Implements the Buyer Account Creation & Invitation Workflow:
- * - Creates buyer account without Super Admin setting/viewing plaintext password
- * - Generates secure one-time invitation token & setup link
- * - Optionally assigns selected kiosks immediately
+ * Implements the Buyer Account Creation Workflow:
+ * - Supports either direct password setup by Super Admin (account active immediately)
+ *   or invitation-based setup (one-time token & setup email when no password is provided)
+ * - Optionally assigns selected registered kiosks or provisions dedicated kiosks
  */
 export async function createAdminBuyer(req, res) {
   try {
@@ -750,6 +750,7 @@ export async function createAdminBuyer(req, res) {
       fullName,
       email,
       username,
+      password,
       phone = '',
       companyName = '',
       kioskIds = [],
@@ -779,12 +780,42 @@ export async function createAdminBuyer(req, res) {
       });
     }
 
-    const cleanUsername =
-      (username && String(username).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '')) ||
-      cleanEmail.split('@')[0].replace(/[^a-z0-9._-]/g, '') +
-        Math.floor(10 + Math.random() * 90);
+    const hasDirectPassword =
+      password !== undefined && password !== null && String(password) !== '';
+    let passwordHash = null;
+    if (hasDirectPassword) {
+      const rawPassword = String(password);
+      if (rawPassword.length < 6) {
+        return res.status(400).json({
+          success: false,
+          message: 'Password must be at least 6 characters.',
+        });
+      }
+      passwordHash = await bcrypt.hash(rawPassword, 10);
+    }
 
     const { db, users, kiosks, owners } = await fetchAllDataForAdmin();
+
+    let cleanUsername = '';
+    if (username && String(username).trim()) {
+      cleanUsername = String(username).trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (!cleanUsername || cleanUsername.length < 3) {
+        return res.status(400).json({
+          success: false,
+          message: 'Username must be at least 3 valid characters (letters, numbers, dots, dashes, or underscores).',
+        });
+      }
+    } else {
+      const base =
+        cleanEmail.split('@')[0].replace(/[^a-z0-9._-]/g, '') || 'buyer';
+      const taken = new Set(users.map((u) => String(u.username || '').toLowerCase()));
+      cleanUsername = base;
+      let suffix = 2;
+      while (taken.has(cleanUsername)) {
+        cleanUsername = `${base}${suffix}`;
+        suffix++;
+      }
+    }
 
     // Check duplicate email or username
     const duplicate = users.find(
@@ -793,20 +824,26 @@ export async function createAdminBuyer(req, res) {
         u.username.toLowerCase() === cleanUsername
     );
     if (duplicate) {
+      const conflictLabel =
+        duplicate.email.toLowerCase() === cleanEmail
+          ? `email '${cleanEmail}'`
+          : `username '${cleanUsername}'`;
       return res.status(409).json({
         success: false,
-        message: `An account with email '${cleanEmail}' or username '${cleanUsername}' already exists.`,
+        message: `An account with ${conflictLabel} already exists.`,
       });
     }
 
     const buyerId = `USR-BUYER-${Date.now().toString().slice(-6)}`;
-    const rawInviteToken = crypto.randomBytes(24).toString('hex');
-    const tokenHash = hashInviteToken(rawInviteToken);
-    const expiresAtDate = new Date(Date.now() + 7 * 24 * 3600 * 1000); // 7 days
+    const rawInviteToken = hasDirectPassword ? null : crypto.randomBytes(24).toString('hex');
+    const tokenHash = rawInviteToken ? hashInviteToken(rawInviteToken) : null;
+    const expiresAtDate = hasDirectPassword ? null : new Date(Date.now() + 7 * 24 * 3600 * 1000); // 7 days
 
     // Dedicated Kiosk(s) Provisioning for this Owner (supports 1, 2, or more kiosks)
     const provisionedKiosks = [];
-    const requestedKioskIds = Array.isArray(kioskIds) ? [...kioskIds.filter(Boolean)] : [];
+    const requestedKioskIds = Array.isArray(kioskIds)
+      ? Array.from(new Set(kioskIds.map((id) => String(id || '').trim()).filter(Boolean)))
+      : [];
 
     // Every provisioned kiosk starts without coordinates, so the owner's app asks for
     // each location during onboarding. Capped so a typo cannot create hundreds of kiosks.
@@ -914,18 +951,22 @@ export async function createAdminBuyer(req, res) {
       }
     }
 
+    const accountStatus = hasDirectPassword ? 'active' : 'invited';
+
     if (db) {
       await db.query(
         `INSERT INTO users 
          (id, username, email, password_hash, full_name, phone, company_name, role, is_active, account_status, invite_token_hash, invite_expires_at)
-         VALUES (?, ?, ?, NULL, ?, ?, ?, 'buyer', TRUE, 'invited', ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, ?, ?, 'buyer', TRUE, ?, ?, ?)`,
         [
           buyerId,
           cleanUsername,
           cleanEmail,
+          passwordHash,
           String(fullName).trim(),
           String(phone).trim() || null,
           String(companyName).trim() || null,
+          accountStatus,
           tokenHash,
           expiresAtDate,
         ]
@@ -959,7 +1000,7 @@ export async function createAdminBuyer(req, res) {
       for (const kId of requestedKioskIds) {
         await db.query(
           `INSERT INTO kiosk_owners (kiosk_id, buyer_id, assigned_by, notes)
-           VALUES (?, ?, ?, 'Dedicated kiosk assigned on owner onboarding')
+           VALUES (?, ?, ?, 'Kiosk assigned during buyer registration')
            ON DUPLICATE KEY UPDATE buyer_id = VALUES(buyer_id), assigned_by = VALUES(assigned_by), assigned_at = NOW()`,
           [kId, buyerId, req.user.id]
         );
@@ -970,15 +1011,15 @@ export async function createAdminBuyer(req, res) {
         id: buyerId,
         username: cleanUsername,
         email: cleanEmail,
-        password_hash: null,
+        password_hash: passwordHash,
         full_name: String(fullName).trim(),
         phone: String(phone).trim() || null,
         company_name: String(companyName).trim() || null,
         role: 'buyer',
         is_active: 1,
-        account_status: 'invited',
+        account_status: accountStatus,
         invite_token_hash: tokenHash,
-        invite_expires_at: expiresAtDate.toISOString(),
+        invite_expires_at: expiresAtDate ? expiresAtDate.toISOString() : null,
         created_at: nowIso,
         updated_at: nowIso,
       });
@@ -1019,7 +1060,7 @@ export async function createAdminBuyer(req, res) {
             kiosk_id: kId,
             buyer_id: buyerId,
             assigned_by: req.user.id,
-            notes: 'Dedicated kiosk assigned on owner onboarding',
+            notes: 'Kiosk assigned during buyer registration',
             assigned_at: nowIso,
           });
         }
@@ -1028,40 +1069,48 @@ export async function createAdminBuyer(req, res) {
 
     const updatedData = await fetchAllDataForAdmin();
     const createdBuyer = updatedData.users.find((u) => u.id === buyerId);
-    const invitationPath = `/setup-account?token=${rawInviteToken}`;
+    const invitationPath = rawInviteToken ? `/setup-account?token=${rawInviteToken}` : null;
     const frontendBase = getFrontendBaseUrl(req);
-    const fullSetupUrl = `${frontendBase}${invitationPath}`;
+    const fullSetupUrl = invitationPath ? `${frontendBase}${invitationPath}` : null;
 
     const launcherUrl = getDynamicLauncherUrl(
       provisionedKiosk?.id || requestedKioskIds[0]
     );
 
-    // Resolve details of all assigned kiosks for the email
+    // Resolve details of all assigned kiosks for email / summary
     const assignedKiosksDetails = updatedData.kiosks.filter((k) =>
       requestedKioskIds.includes(k.id)
     );
 
-    // Dispatch setup invitation email
-    const emailResult = await sendBuyerInvitationEmail({
-      to: cleanEmail,
-      fullName: String(fullName).trim(),
-      username: cleanUsername,
-      setupUrl: fullSetupUrl,
-      dedicatedKiosk: provisionedKiosk,
-      assignedKiosks: assignedKiosksDetails,
-      expiresAt: expiresAtDate.toISOString(),
-    });
+    // Only dispatch setup invitation email when account awaits buyer-defined password
+    const emailResult = hasDirectPassword
+      ? { sent: false, skipped: true, reason: 'Password configured directly by administrator.' }
+      : await sendBuyerInvitationEmail({
+          to: cleanEmail,
+          fullName: String(fullName).trim(),
+          username: cleanUsername,
+          setupUrl: fullSetupUrl,
+          dedicatedKiosk: provisionedKiosk,
+          assignedKiosks: assignedKiosksDetails,
+          expiresAt: expiresAtDate.toISOString(),
+        });
 
     const kioskSummaryLabel =
       requestedKioskIds.length > 1
         ? `${requestedKioskIds.length} kiosks (${requestedKioskIds.join(', ')})`
-        : provisionedKiosk?.id || requestedKioskIds[0] || 'assigned';
+        : provisionedKiosk?.id || requestedKioskIds[0] || '';
+
+    const successMessage = hasDirectPassword
+      ? kioskSummaryLabel
+        ? `Buyer account created for ${String(fullName).trim()} and assigned to ${kioskSummaryLabel}. The account is active and ready to sign in.`
+        : `Buyer account created for ${String(fullName).trim()}. The account is active and ready to sign in.`
+      : emailResult.sent
+      ? `Owner account created for ${fullName}${kioskSummaryLabel ? ` with ${kioskSummaryLabel}` : ''}. Invitation email sent to ${cleanEmail}.`
+      : `Owner account created for ${fullName}${kioskSummaryLabel ? ` with ${kioskSummaryLabel}` : ''}.`;
 
     res.status(201).json({
       success: true,
-      message: emailResult.sent
-        ? `Owner account created for ${fullName} with ${kioskSummaryLabel}. Invitation email sent to ${cleanEmail}.`
-        : `Owner account created for ${fullName} with ${kioskSummaryLabel}.`,
+      message: successMessage,
       buyer: formatAdminBuyer(createdBuyer, updatedData.owners, updatedData.kiosks),
       dedicatedKiosk: provisionedKiosk
         ? {
@@ -1081,12 +1130,14 @@ export async function createAdminBuyer(req, res) {
       })),
       launcherUrl,
       emailResult,
-      invitation: {
-        token: rawInviteToken,
-        setupPath: invitationPath,
-        setupUrl: fullSetupUrl,
-        expiresAt: expiresAtDate.toISOString(),
-      },
+      invitation: rawInviteToken
+        ? {
+            token: rawInviteToken,
+            setupPath: invitationPath,
+            setupUrl: fullSetupUrl,
+            expiresAt: expiresAtDate.toISOString(),
+          }
+        : null,
     });
   } catch (err) {
     console.error('[Admin] Error creating buyer:', err);

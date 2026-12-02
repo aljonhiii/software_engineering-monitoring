@@ -96,7 +96,7 @@ export default function TransactionDetailScreen() {
           <Ionicons name="arrow-back" size={18} color="#0F172A" />
           <Text style={styles.backText}>Back</Text>
         </TouchableOpacity>
-        <Text style={styles.navTitle}>Digital Receipt</Text>
+        <Text style={styles.navTitle} numberOfLines={1}>Digital Receipt</Text>
         <View style={styles.navRightActions}>
           <TouchableOpacity
             style={styles.actionBtn}
@@ -363,6 +363,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: '#0F172A',
+    flex: 1,
+    textAlign: 'center',
   },
   navRightActions: {
     flexDirection: 'row',
@@ -431,6 +433,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     color: '#64748B',
     marginTop: 2,
+    textAlign: 'center',
   },
   receiptTypePill: {
     backgroundColor: '#F1F5F9',
@@ -461,11 +464,13 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0F172A',
     marginTop: 2,
+    textAlign: 'center',
   },
   dateValue: {
     fontSize: 11,
     color: '#64748B',
     marginTop: 3,
+    textAlign: 'center',
   },
   dashedDivider: {
     borderBottomWidth: 1,
@@ -492,22 +497,32 @@ const styles = StyleSheet.create({
   receiptRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 12,
   },
   receiptLabel: {
     fontSize: 12,
+    lineHeight: 17,
     color: '#64748B',
+    flexShrink: 0,
+    maxWidth: '46%',
   },
   receiptValue: {
     fontSize: 12,
+    lineHeight: 17,
     color: '#0F172A',
     textAlign: 'right',
+    flex: 1,
+    flexShrink: 1,
   },
   receiptValueBold: {
     fontSize: 12,
+    lineHeight: 17,
     fontWeight: '700',
     color: '#0F172A',
     textAlign: 'right',
+    flex: 1,
+    flexShrink: 1,
   },
   monoText: {
     fontFamily: 'monospace',
@@ -529,33 +544,45 @@ const styles = StyleSheet.create({
   addonItemRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    gap: 12,
     paddingLeft: 6,
   },
   addonItemName: {
     fontSize: 11,
+    lineHeight: 16,
     color: '#64748B',
+    flex: 1,
+    flexShrink: 1,
   },
   addonItemPrice: {
     fontSize: 11,
+    lineHeight: 16,
     fontWeight: '600',
     color: '#0F172A',
+    flexShrink: 0,
   },
   totalBlock: {
     alignItems: 'center',
-    paddingVertical: Spacing.xs,
+    paddingTop: Spacing.xs,
+    paddingBottom: Spacing.sm,
   },
   totalLabel: {
     fontSize: 11,
     fontWeight: '700',
     color: '#64748B',
     letterSpacing: 1,
+    textAlign: 'center',
+    marginBottom: 10,
   },
   totalValue: {
     fontSize: 32,
+    lineHeight: 38,
     fontWeight: '900',
     color: '#0F172A',
     letterSpacing: -0.5,
-    marginTop: 4,
+    includeFontPadding: false,
+    textAlign: 'center',
   },
   receiptFooter: {
     alignItems: 'center',
@@ -569,6 +596,7 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     fontWeight: '600',
     marginVertical: 4,
+    textAlign: 'center',
   },
   footerNote: {
     fontSize: 11,
